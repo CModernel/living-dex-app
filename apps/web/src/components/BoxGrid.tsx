@@ -24,7 +24,14 @@ const Tile = memo(function Tile({
   onToggle: (slug: string) => void
 }) {
   const { src, onError } = useSpriteSource(dataset, entry)
-  const sprite = <img src={src} onError={onError} alt="" loading="lazy" className="min-h-0 w-full flex-1 object-contain" />
+  // 3.84: with sprites off the tile shows the name instead (no image request).
+  const sprite = src ? (
+    <img src={src} onError={onError} alt="" loading="lazy" className="min-h-0 w-full flex-1 object-contain" />
+  ) : (
+    <span className="flex min-h-0 w-full flex-1 items-center justify-center break-words px-0.5 text-center text-[9px] leading-tight text-muted">
+      {entry.name}
+    </span>
+  )
 
   if (state === 'future') {
     return (

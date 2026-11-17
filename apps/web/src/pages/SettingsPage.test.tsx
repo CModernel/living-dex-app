@@ -114,3 +114,14 @@ test('the Install section explains offline use and how to install (3.39)', () =>
   expect(section).toHaveTextContent('Living Dex works offline')
   expect(section).toHaveTextContent('Add to Home Screen')
 })
+
+test('the Images section turns sprites off and persists the choice (3.84)', async () => {
+  renderPage()
+  const box = screen.getByRole('checkbox', { name: 'Show Pokémon sprites' })
+  expect(box).toBeChecked()
+  fireEvent.click(box)
+  await waitFor(() =>
+    expect(JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? '{}').preferences.showSprites).toBe(false),
+  )
+  expect(box).not.toBeChecked()
+})

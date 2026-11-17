@@ -61,6 +61,9 @@ export type UserPreferences = {
   darkMode?: 'system' | 'light' | 'dark';
   // 3.31: the Home sidebar is folded to a narrow rail on desktop. Optional: absent = expanded.
   sidebarCollapsed?: boolean;
+  // 3.84: show the official game sprites (loaded at run time from third-party hosts). Optional: absent = on. The build
+  // switch VITE_SPRITES=off overrides it (docs/EDITIONS.md).
+  showSprites?: boolean;
   // Set once the user dismisses the Home welcome card (3.8 #13). Optional: absent means not yet.
   welcomeDismissed?: boolean;
   // Preferences schema version: lets reconcilePreferences run one-off migrations on stored state.

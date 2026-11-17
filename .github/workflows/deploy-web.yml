@@ -51,6 +51,8 @@ jobs:
         env:
           # Edition (docs/EDITIONS.md): unset = hosted; `community` builds local-only whatever the other variables hold.
           VITE_EDITION: ${{ vars.VITE_EDITION }}
+          # Withdrawal switch (3.84): set the Actions variable to `off` and redeploy to ship a build with no sprites.
+          VITE_SPRITES: ${{ vars.VITE_SPRITES }}
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
 

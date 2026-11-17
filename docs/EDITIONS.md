@@ -4,6 +4,7 @@
 | --- | --- | --- |
 | Cloud sync / accounts | available when `VITE_SUPABASE_*` are set | never, even if they are set |
 | Data | local, optional cloud | local only |
+| Official sprites | on; users can turn them off in Settings (`showSprites`); `VITE_SPRITES=off` builds without any third-party image request (withdrawal switch, 3.84) | same |
 | Ads / analytics | none exist today; would be enabled only here | never |
 
 Choose with `VITE_EDITION=community|hosted` at build time (`apps/web/src/lib/edition.ts`; one flag per optional capability

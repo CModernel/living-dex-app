@@ -1429,3 +1429,13 @@ test('trophies count every list together, whichever list is active (3.30)', asyn
   const again = await screen.findByRole('region', { name: 'Trophies' })
   await waitFor(() => expect(within(again).getByRole('img', { name: 'Living Form Full 50% (earned)' })).toBeInTheDocument())
 })
+
+test('with the Show sprites preference off no image is rendered or requested (3.84)', async () => {
+  seedState([testList('seed', 'My Living Dex')], { preferences: { ...DEFAULT_USER_STATE.preferences, showSprites: false } })
+  global.fetch = vi.fn(async () => ({ ok: true, json: async () => mockDataset }) as Response)
+  const { container } = renderHomePage()
+
+  await waitFor(() => expect(screen.getByText('Bulbasaur')).toBeInTheDocument())
+
+  expect(container.querySelectorAll('img')).toHaveLength(0)
+})

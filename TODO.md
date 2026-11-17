@@ -912,13 +912,17 @@ even if the `3.X` task order below does.
       (the e2e `sync` project covers the app side with a fake backend). **Pending: user runs it.** Verified on the real
       project 2026-11-17: Google sign-in, sync (the collection came back after sign-out and sign-in). Not verified:
       two-profile propagation of an un-mark and a list delete, and Delete account.
-- [ ] **3.84 Official sprites: reduce IP risk before public promotion** (2026-11-17). No sprite is bundled, but at run
-      time the app loads official game sprites from PokeJungle/PokeAPI (`hooks/useSpriteSource.ts`); the 3.25 audit
-      rates this REVIEW, not PASS. Options: sprites off by default (opt-in in Settings), silhouettes/own icons, or keep
-      as is for the free web edition only. Decide before posting on Reddit; promo screenshots must not feature sprites.
-      Manual check: with the default setting the network tab shows no external image requests. **Pending: user runs it.**
-      A store build (3.10/3.11) must not ship them. Opus medium, plan mode (it is a product decision first).
-      Tests: component (sprite column/grid respects the setting), e2e (default state has no external image requests).
+- [x] **3.84 Official sprites: withdrawal switch + user setting** ✅ **Done 2026-11-17 (code; manual check pending: user runs it).**
+      Decision changed with the monetization review (see `Monetization-and-IP-Strategic-Review-Notes.md`): a Living Dex
+      needs its sprites, so they stay ON by default and the risk is accepted. Added: build switch `VITE_SPRITES=off`
+      (`capabilities.sprites`, `lib/edition.ts`; Actions variable passed in `deploy-web.yml`) so a complaint is answered
+      by changing the variable and redeploying; Settings > Images checkbox (`preferences.showSprites`, absent = on, per
+      device); `SpritesContext` provided by HomePage gates `useSpriteSource` (no URL = no request); table keeps a blank
+      cell, grid tiles show the name; turning sprites off deletes the service worker's `ld-sprites-v1` cache.
+      Promo screenshots still must not feature sprites; a store build (3.10/3.11) must set `VITE_SPRITES=off`.
+      Manual check: build with `VITE_SPRITES=off`, network tab shows no sprite requests and Settings has no Images
+      section; default build + uncheck the box shows the same. **Pending: user runs it.**
+      Tests: unit (edition flag), component (Home with the preference off renders no img; Settings toggle persists).
 - [ ] **3.85 Custom SMTP for sign-in emails** (2026-11-17, before the public deploy). Supabase's built-in sender allows
       2 emails per hour for the whole project (their docs); custom SMTP raises the default to 30/h and is configurable.
       Google sign-in is already enabled on the project and needs no email. Pick a provider (check its current free

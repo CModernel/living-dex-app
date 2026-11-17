@@ -39,6 +39,7 @@ import {
   memo,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -61,7 +62,8 @@ import OwnedProgress from '../components/OwnedProgress'
 import TrophiesPanel from '../components/TrophiesPanel'
 import TypeBadge from '../components/TypeBadge'
 import { useActiveList } from '../hooks/useActiveList'
-import { ShinyContext } from '../hooks/useSpriteSource'
+import { ShinyContext, SpritesContext } from '../hooks/useSpriteSource'
+import { capabilities } from '../lib/edition'
 import { useIsHydrated, useUserState } from '../state/UserStateContext'
 import { useLists } from '../hooks/useLists'
 import { TIER_LABELS, TROPHY_TIER_ORDER, useTierSets } from '../lib/tiers'
@@ -165,6 +167,9 @@ function Sprite({ dataset, entry }: { dataset: PokemonDataset; entry: PokemonEnt
   const [hoverRect, setHoverRect] = useState<DOMRect | null>(null)
 
   const hoverSize = SPRITE_SIZE * SPRITE_HOVER_ZOOM
+
+  // 3.84: sprites off (or no url for this entry): keep the cell's footprint, request nothing.
+  if (!spriteUrl) return <div className="w-full" style={{ maxWidth: SPRITE_SIZE, height: SPRITE_SIZE }} aria-hidden="true" />
 
   return (
     <div className="w-full">
@@ -435,6 +440,11 @@ function HomePage() {
   const { tier: tierId, layoutTier, decided } = plan
   const location = useLocation()
   const [userState] = useUserState()
+  const spritesOn = capabilities.sprites && userState.preferences.showSprites !== false
+  // Turned off: drop the sprites cached by the service worker so nothing from those hosts stays on the device.
+  useEffect(() => {
+    if (!spritesOn && typeof caches !== 'undefined') void caches.delete('ld-sprites-v1').catch(() => {})
+  }, [spritesOn])
   const [search, setSearch] = useState('')
   // 3.53: Columns and Filters are mutually exclusive.
   const [openMenu, setOpenMenu] = useState<'columns' | 'filters' | null>(null)
@@ -815,6 +825,7 @@ function HomePage() {
   return (
     <div className="flex w-full flex-col gap-6 md:flex-row">
       <ListsSidebar>{dataset && <TrophiesPanel trophies={trophies} listCount={Object.keys(userState.lists).length} />}</ListsSidebar>
+      <SpritesContext.Provider value={spritesOn}>
       <ShinyContext.Provider value={listSettings.showShiny}>
       <div className="min-w-0 flex-1">
         {result.loading && <p className="text-muted">Loading Pokémon data…</p>}
@@ -1068,6 +1079,7 @@ function HomePage() {
         )}
       </div>
       </ShinyContext.Provider>
+      </SpritesContext.Provider>
       {pendingTier && activeList && tierSets && (
         <TierChangeDialog
           sets={tierSets}

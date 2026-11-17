@@ -2,7 +2,7 @@ import { mergeImportedLists, parseImport, serializeExport } from '@living-dex/bu
 import { useRef, useState, type ChangeEvent } from 'react'
 import CloudSection from '../components/CloudSection'
 import SupportNote from '../components/SupportNote'
-import { donateUrl } from '../lib/edition'
+import { capabilities, donateUrl } from '../lib/edition'
 import { useInstallPrompt } from '../hooks/usePwa'
 import { CREDITS, DISCLAIMER } from '../lib/disclaimer'
 import { useUserState } from '../state/UserStateContext'
@@ -80,6 +80,26 @@ function SettingsPage() {
       </section>
 
       <CloudSection onExport={handleExport} />
+
+      {capabilities.sprites && (
+        <section aria-label="Images" className="mt-4 rounded-lg border border-border bg-surface p-4">
+          <h2 className="mb-1 text-sm font-semibold">Images</h2>
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={state.preferences.showSprites !== false}
+              onChange={(e) =>
+                setState((prev) => ({ ...prev, preferences: { ...prev.preferences, showSprites: e.target.checked } }))
+              }
+            />
+            Show Pokémon sprites
+          </label>
+          <p className="mt-2 text-xs text-muted">
+            Sprites are loaded from third-party sites when shown. Turn this off to stop all image requests; the app works
+            the same with names and numbers only.
+          </p>
+        </section>
+      )}
 
       <section aria-label="Install" className="mt-4 rounded-lg border border-border bg-surface p-4">
         <h2 className="mb-1 text-sm font-semibold">Install and offline</h2>

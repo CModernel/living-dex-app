@@ -28,3 +28,11 @@ test('an unknown edition value falls back to hosted', async () => {
   const { edition } = await load('enterprise')
   expect(edition.edition).toBe('hosted')
 })
+
+test('sprites are on by default and VITE_SPRITES=off is the withdrawal switch (3.84)', async () => {
+  vi.resetModules()
+  expect((await import('./edition')).capabilities.sprites).toBe(true)
+  vi.resetModules()
+  vi.stubEnv('VITE_SPRITES', 'off')
+  expect((await import('./edition')).capabilities.sprites).toBe(false)
+})

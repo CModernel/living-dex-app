@@ -11,6 +11,9 @@ export const edition: Edition = import.meta.env.VITE_EDITION === 'community' ? '
 /** Capabilities per edition; add one flag per optional integration (ads and analytics would go here too). */
 export const capabilities = {
   cloudSync: edition === 'hosted',
+  // 3.84 withdrawal switch: VITE_SPRITES=off builds an app that never requests a third-party sprite (an answer to a
+  // complaint in hours: change the variable, redeploy). Anything else keeps them; users can also turn them off in Settings.
+  sprites: import.meta.env.VITE_SPRITES !== 'off',
 } as const
 
 // 3.76 support link (docs/EDITIONS.md): an external donate page, hosted edition only. Read behind the literal comparison so a
