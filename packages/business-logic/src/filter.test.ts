@@ -76,6 +76,13 @@ test('hideInaccessible drops entries obtainable in none of the selected games', 
   assert.equal(applyListFilter(alwaysTrue, DEFAULT_LIST_FILTER, [])(redOnly), true)
 })
 
+test('hideInaccessible uses availabilitySteps when an entry has it (steps-only data counts as data)', () => {
+  const filter: ListFilter = { ...DEFAULT_LIST_FILTER, hideInaccessible: true }
+  const stepsOnly = makeEntry({ availabilitySteps: { red: 'wild', gold: 'event' } })
+  assert.equal(applyListFilter(alwaysTrue, filter, ['red'])(stepsOnly), true)
+  assert.equal(applyListFilter(alwaysTrue, filter, ['gold'])(stepsOnly), false)
+})
+
 test('hideInaccessible never hides entries without availability data', () => {
   const filter: ListFilter = { ...DEFAULT_LIST_FILTER, hideInaccessible: true }
   assert.equal(applyListFilter(alwaysTrue, filter, ['red'])(makeEntry()), true)

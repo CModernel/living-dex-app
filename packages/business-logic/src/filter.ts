@@ -1,4 +1,4 @@
-import { availableGames } from './availability.js'
+import { availableGames, hasAvailabilityData } from './availability.js'
 import type { PokemonEntry } from './data.js'
 import type { ListFilter } from './types.js'
 
@@ -17,7 +17,7 @@ export function applyListFilter(
     if (filter.finalStageOnly && entry.evolutionStage !== 'final') return false
     if (filter.regionalFormsOnly && entry.isAlternateForm && !entry.isRegionalForm) return false
     if (filter.hideGenderVariants && entry.isGenderVariant) return false
-    if (filter.hideInaccessible && entry.availability && availableGames(entry, selectedGameIds).length === 0) return false
+    if (filter.hideInaccessible && hasAvailabilityData(entry) && availableGames(entry, selectedGameIds).length === 0) return false
     return true
   }
 }

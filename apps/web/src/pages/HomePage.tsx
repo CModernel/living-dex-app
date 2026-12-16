@@ -6,6 +6,7 @@ import {
   evaluateTrophies,
   ownedProgress,
   availableGames,
+  hasAvailabilityData,
   getAvailabilityCategory,
   getOwnedGames,
   coversTier,
@@ -473,7 +474,7 @@ function HomePage() {
         box: decided ? (positions.get(entry.slug)?.box ?? 0) : 0,
         slot: decided ? (positions.get(entry.slug)?.slot ?? 0) : 0,
         future: !inTier(entry),
-        availableIn: entry.availability ? availableGames(entry, selectedGameIds) : null,
+        availableIn: hasAvailabilityData(entry) ? availableGames(entry, selectedGameIds) : null,
         selectedGameCount: selectedGameIds.length,
       }))
   }, [dataset, tierId, layoutTier, decided, showFutureSlots, filter, selectedGameIds, positions])

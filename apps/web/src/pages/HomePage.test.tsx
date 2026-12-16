@@ -736,8 +736,8 @@ function availabilityCell(name: string) {
   return screen.getByText(name).closest('tr')!.querySelectorAll('td')[6]
 }
 
-async function renderWithAvailabilityColumn() {
-  global.fetch = vi.fn(async () => ({ ok: true, json: async () => availabilityDataset }) as Response)
+async function renderWithAvailabilityColumn(data: unknown = availabilityDataset) {
+  global.fetch = vi.fn(async () => ({ ok: true, json: async () => data }) as Response)
   renderHomePage()
   await waitFor(() => expect(screen.getByText('Alpha')).toBeInTheDocument())
   fireEvent.click(screen.getByText('Columns'))
@@ -753,6 +753,22 @@ test('the Availability column counts selected games and lists them in a tooltip 
   expect(availabilityCell('Bravo').textContent).toBe('0 / 42')
   expect(availabilityCell('Bravo').querySelector('[title]')).toHaveAttribute('title', 'Not obtainable in the selected games')
   expect(availabilityCell('Charlie').textContent).toBe('—')
+})
+
+test('the Availability column prefers availabilitySteps and falls back to legacy codes', async () => {
+  // Alpha: steps only. Bravo: both formats; the steps one wins (event = unobtainable). Charlie: legacy only.
+  await renderWithAvailabilityColumn(
+    datasetOf([
+      { ...makeEntry('Alpha', '0001', 0), availabilitySteps: { red: 'wild', gold: 'evolve+trade' } },
+      { ...makeEntry('Bravo', '0002', 1), availability: { gold: 'C' }, availabilitySteps: { gold: 'event' } },
+      { ...makeEntry('Charlie', '0003', 2), availability: { red: 'C', gold: 'ET' } },
+    ]),
+  )
+
+  expect(availabilityCell('Alpha').textContent).toBe('2 / 42')
+  expect(availabilityCell('Alpha').querySelector('[title]')).toHaveAttribute('title', 'Red, Gold (conditional)')
+  expect(availabilityCell('Bravo').textContent).toBe('0 / 42')
+  expect(availabilityCell('Charlie').querySelector('[title]')).toHaveAttribute('title', 'Red, Gold (conditional)')
 })
 
 test('deselecting a game in Filters updates the counts, and the selection is persisted (3.8d)', async () => {

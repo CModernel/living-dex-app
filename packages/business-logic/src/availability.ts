@@ -1,8 +1,13 @@
 import type { PokemonEntry } from './data.js'
 
-// Decoding half of living-dex-organizer's scripts/lib/availability.js (TODO 3.8d), ported
-// because that file is CommonJS pipeline code outside any package. Keep the legend and game
-// list in sync with it if the organizer adds codes or games.
+// Decoding half of living-dex-organizer's scripts/lib/availability.js (TODO 3.8d) and
+// scripts/lib/availability-steps.js, ported because those files are CommonJS pipeline code
+// outside any package. Keep the vocabulary, legend and game list in sync with them.
+//
+// Two formats, during a transition (organizer docs/AVAILABILITY-CODES.md):
+// - `availabilitySteps` (preferred): our own vocabulary, e.g. `wild+dlc`, `event>evolve`.
+// - `availability` (legacy letter codes, e.g. `RD`, `EvE`): read only when a dataset has no
+//   `availabilitySteps` (older or cached datasets). Remove once the organizer stops publishing it.
 
 export type AvailabilityCategory = 'obtainable' | 'conditional' | 'unobtainable'
 
@@ -72,6 +77,48 @@ export function tokenizeAvailabilityCell(cell: string | undefined): Availability
   return { tokens, category, footnote }
 }
 
+// --- Steps format -----------------------------------------------------------------------
+// cell = step (">" step)* [" *"]; step = how[":" via] ("+" need)*. Closed vocabularies:
+export const STEP_HOWS = ['wild', 'gift', 'evolve', 'breed', 'raid', 'event', 'companion', 'transfer', 'none'] as const
+export const STEP_NEEDS = ['dlc', 'trade', 'other_game', 'timed', 'dual_slot', 'friend_safari', 'event_item'] as const
+const COMPANION_VIA = new Set(['pokewalker', 'dream_radar', 'dream_world'])
+const UNOBTAINABLE_HOWS = new Set(['none', 'transfer', 'event', 'companion'])
+const CONDITIONAL_NEEDS = new Set(['trade', 'other_game', 'dual_slot', 'friend_safari', 'event_item'])
+
+export type AvailabilityStep = { how: string; via?: string; needs: string[] }
+export type StepsAvailabilityCell = { steps: AvailabilityStep[]; category: AvailabilityCategory; footnote: boolean }
+
+/**
+ * Parses a steps cell; the category is the worst of its steps. Like the legacy decoder it never
+ * throws: a value outside the vocabulary makes the whole cell unobtainable, so a dataset newer
+ * than this app can't crash rendering.
+ */
+export function parseStepsCell(cell: string | undefined): StepsAvailabilityCell {
+  let raw = (cell ?? '').trim()
+  const footnote = / \*$/.test(raw)
+  if (footnote) raw = raw.slice(0, -2).trim()
+  if (raw === '') return { steps: [{ how: 'none', needs: [] }], category: 'unobtainable', footnote }
+
+  const steps: AvailabilityStep[] = []
+  let category: AvailabilityCategory = 'obtainable'
+  let known = true
+  for (const part of raw.split('>')) {
+    const [head, ...needs] = part.trim().split('+')
+    const [how, via] = head.split(':')
+    const step: AvailabilityStep = via === undefined ? { how, needs } : { how, via, needs }
+    steps.push(step)
+    const validHow = (STEP_HOWS as readonly string[]).includes(how) && (how === 'companion' ? COMPANION_VIA.has(via) : via === undefined)
+    if (!validHow || needs.some((n) => !(STEP_NEEDS as readonly string[]).includes(n))) known = false
+    const stepCategory: AvailabilityCategory = UNOBTAINABLE_HOWS.has(how)
+      ? 'unobtainable'
+      : needs.some((n) => CONDITIONAL_NEEDS.has(n))
+        ? 'conditional'
+        : 'obtainable'
+    if (CATEGORY_RANK[stepCategory] > CATEGORY_RANK[category]) category = stepCategory
+  }
+  return { steps, category: known ? category : 'unobtainable', footnote }
+}
+
 export type Game = { id: string; name: string }
 
 // Release order, same as the organizer's GAME_COLUMNS; then Pokémon GO (3.46), which is not a core-series game and
@@ -121,8 +168,17 @@ export const GAMES: readonly Game[] = [
   { id: 'go', name: 'Pokémon GO' },
 ]
 
-/** Category of an entry in one game; a missing key in the sparse map means unobtainable. */
+/** Whether the dataset has availability data for this entry, in either format. */
+export function hasAvailabilityData(entry: PokemonEntry): boolean {
+  return Boolean(entry.availabilitySteps ?? entry.availability)
+}
+
+/**
+ * Category of an entry in one game; a missing key in the sparse map means unobtainable.
+ * Uses `availabilitySteps` when present, the legacy `availability` codes otherwise.
+ */
 export function getAvailabilityCategory(entry: PokemonEntry, gameId: string): AvailabilityCategory {
+  if (entry.availabilitySteps) return parseStepsCell(entry.availabilitySteps[gameId]).category
   return tokenizeAvailabilityCell(entry.availability?.[gameId]).category
 }
 
