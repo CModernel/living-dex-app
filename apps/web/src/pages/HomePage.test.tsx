@@ -723,11 +723,11 @@ test('dragging a header reorders it without changing the sort (3.8b)', async () 
 
 // --- 3.8d: per-game availability ---
 
-// Alpha: obtainable in Red, conditional in Gold. Bravo: only an event code (unobtainable).
+// Alpha: obtainable in Red, conditional in Gold. Bravo: only an event (unobtainable).
 // Charlie: no availability data at all (older dataset).
 const availabilityDataset = datasetOf([
-  { ...makeEntry('Alpha', '0001', 0), availability: { red: 'C', gold: 'ET' } },
-  { ...makeEntry('Bravo', '0002', 1), availability: { gold: 'Ev' } },
+  { ...makeEntry('Alpha', '0001', 0), availabilitySteps: { red: 'wild', gold: 'evolve+trade' } },
+  { ...makeEntry('Bravo', '0002', 1), availabilitySteps: { gold: 'event' } },
   makeEntry('Charlie', '0003', 2),
 ])
 
@@ -755,20 +755,16 @@ test('the Availability column counts selected games and lists them in a tooltip 
   expect(availabilityCell('Charlie').textContent).toBe('—')
 })
 
-test('the Availability column prefers availabilitySteps and falls back to legacy codes', async () => {
-  // Alpha: steps only. Bravo: both formats; the steps one wins (event = unobtainable). Charlie: legacy only.
+test('an old dataset with only the retired letter-code field shows as no data', async () => {
   await renderWithAvailabilityColumn(
     datasetOf([
-      { ...makeEntry('Alpha', '0001', 0), availabilitySteps: { red: 'wild', gold: 'evolve+trade' } },
-      { ...makeEntry('Bravo', '0002', 1), availability: { gold: 'C' }, availabilitySteps: { gold: 'event' } },
+      { ...makeEntry('Alpha', '0001', 0), availabilitySteps: { red: 'wild' } },
       { ...makeEntry('Charlie', '0003', 2), availability: { red: 'C', gold: 'ET' } },
     ]),
   )
 
-  expect(availabilityCell('Alpha').textContent).toBe('2 / 42')
-  expect(availabilityCell('Alpha').querySelector('[title]')).toHaveAttribute('title', 'Red, Gold (conditional)')
-  expect(availabilityCell('Bravo').textContent).toBe('0 / 42')
-  expect(availabilityCell('Charlie').querySelector('[title]')).toHaveAttribute('title', 'Red, Gold (conditional)')
+  expect(availabilityCell('Alpha').textContent).toBe('1 / 42')
+  expect(availabilityCell('Charlie').textContent).toBe('—')
 })
 
 test('deselecting a game in Filters updates the counts, and the selection is persisted (3.8d)', async () => {

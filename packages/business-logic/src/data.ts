@@ -33,11 +33,8 @@ export type PokemonEntry = {
   region: string | null
   hasStatOrTypeDifference: boolean
   sortIndex: number
-  // Sparse `{ [gameId]: rawCode }` (missing key = unobtainable), decoded with
-  // availability.ts. Optional because older published datasets predate it.
-  availability?: Record<string, string>
-  // Same data in the steps format (`{ [gameId]: 'wild+dlc' }`), preferred over `availability`
-  // when present. Optional because datasets published before it don't have it.
+  // Sparse `{ [gameId]: stepsCell }`, e.g. `{ red: 'gift', sword: 'gift+dlc' }` (missing key =
+  // unobtainable), decoded with availability.ts. Optional because older datasets predate it.
   availabilitySteps?: Record<string, string>
 }
 

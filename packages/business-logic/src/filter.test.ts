@@ -66,26 +66,21 @@ test('hideGenderVariants drops gender variants', () => {
 
 test('hideInaccessible drops entries obtainable in none of the selected games', () => {
   const filter: ListFilter = { ...DEFAULT_LIST_FILTER, hideInaccessible: true }
-  const redOnly = makeEntry({ availability: { red: 'C', gold: 'Ev' } })
+  const redOnly = makeEntry({ availabilitySteps: { red: 'wild', gold: 'event' } })
   assert.equal(applyListFilter(alwaysTrue, filter, ['red', 'gold'])(redOnly), true)
   assert.equal(applyListFilter(alwaysTrue, filter, ['gold', 'sword'])(redOnly), false)
   assert.equal(applyListFilter(alwaysTrue, filter, [])(redOnly), false)
   // Conditional counts as accessible.
-  assert.equal(applyListFilter(alwaysTrue, filter, ['gold'])(makeEntry({ availability: { gold: 'ET' } })), true)
+  assert.equal(applyListFilter(alwaysTrue, filter, ['gold'])(makeEntry({ availabilitySteps: { gold: 'evolve+trade' } })), true)
   // Off by default.
   assert.equal(applyListFilter(alwaysTrue, DEFAULT_LIST_FILTER, [])(redOnly), true)
-})
-
-test('hideInaccessible uses availabilitySteps when an entry has it (steps-only data counts as data)', () => {
-  const filter: ListFilter = { ...DEFAULT_LIST_FILTER, hideInaccessible: true }
-  const stepsOnly = makeEntry({ availabilitySteps: { red: 'wild', gold: 'event' } })
-  assert.equal(applyListFilter(alwaysTrue, filter, ['red'])(stepsOnly), true)
-  assert.equal(applyListFilter(alwaysTrue, filter, ['gold'])(stepsOnly), false)
 })
 
 test('hideInaccessible never hides entries without availability data', () => {
   const filter: ListFilter = { ...DEFAULT_LIST_FILTER, hideInaccessible: true }
   assert.equal(applyListFilter(alwaysTrue, filter, ['red'])(makeEntry()), true)
+  // An old dataset with only the retired letter-code field counts as "no data", not "unobtainable".
+  assert.equal(applyListFilter(alwaysTrue, filter, ['red'])(makeEntry({ availability: { red: 'Ev' } } as never)), true)
 })
 
 test('toggles compose together (AND semantics)', () => {

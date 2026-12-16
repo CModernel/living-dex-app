@@ -21,8 +21,7 @@ function entry(i: number) {
     region: null,
     hasStatOrTypeDifference: false,
     sortIndex: i,
-    // Obtainable in a few games so the "obtained from" picker has options (C = catchable).
-    availability: { red: 'C', blue: 'C', gold: 'C', scarlet: 'C', go: 'C' },
+    // Obtainable in a few games so the "obtained from" picker has options.
     availabilitySteps: { red: 'wild', blue: 'wild', gold: 'wild', scarlet: 'wild', go: 'wild' },
   }
 }
