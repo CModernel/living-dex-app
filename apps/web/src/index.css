@@ -72,6 +72,19 @@ body {
   }
 }
 
+/* 3.93 long press on a Pokémon (useLongPress): stops the phone's own reactions to it, i.e. the image menu, text selection
+   and iOS lifting the image to drag it. Only where the gesture exists, so names stay selectable on a computer. */
+@media (any-pointer: coarse) {
+  [data-press-slug] {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  [data-press-slug] img {
+    -webkit-user-drag: none;
+  }
+}
+
 /* Dialog enter animation; disabled for users who ask for reduced motion. */
 @keyframes dialog-backdrop-in {
   from {

@@ -950,6 +950,9 @@ even if the `3.X` task order below does.
       another entry and kept its old picture while the new one loaded. Now keyed by slug (`getRowId`). Test: HomePage.
 - [x] **3.92 Dex column first** ✅ **Done 2026-12-29.** Dex is shown by default, left of the sprite, and wide enough for its
       four digits on a phone. Saved layouts get it once (`prefsVersion` 2), except the order if another column was put first.
+- [x] **3.93 Hold a Pokémon to open its sheet** ✅ **Done 2026-12-29.** Table and grid, on any device with a touchscreen
+      (`any-pointer: coarse`), with a finger, pen or mouse: big sprite, Dex + name, owned, and the games. A short tap still
+      marks it. Tests: useLongPress, e2e grid. Real phone: **Pending: user runs it.**
 - [ ] **3.77 Hosted deploy pipeline** (2026-11-15). Second workflow/host integration for the hosted edition (Cloudflare Pages or Netlify), `VITE_BASE` for the root path, SPA fallback, env + redirect URLs documented. Needs the user's host account; re-check the host's current terms. Sonnet high.
       Tests: `edition.test.ts` for `VITE_BASE`, bundle grep (community build has no Supabase URL / donate URL, hosted has
       both), e2e smoke on the hosted preview build (served from `/`, deep link to /settings works). Manual: open the

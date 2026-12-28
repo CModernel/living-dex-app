@@ -51,6 +51,7 @@ import BoxGrid from '../components/BoxGrid'
 import ColumnVisibilityMenu from '../components/ColumnVisibilityMenu'
 import FilterMenu from '../components/FilterMenu'
 import GameIcon from '../components/GameIcon'
+import PokemonSheet from '../components/PokemonSheet'
 import GamePickerPopover, { type GamePickerOption } from '../components/GamePickerPopover'
 import ListsSidebar from '../components/ListsSidebar'
 import GuideLink from '../components/GuideLink'
@@ -77,6 +78,7 @@ import { useSpriteSource } from '../hooks/useSpriteSource'
 import { useGameSelection } from '../hooks/useGameSelection'
 import { useListFilter } from '../hooks/useListFilter'
 import { useListSettings } from '../hooks/useListSettings'
+import { useLongPress } from '../hooks/useLongPress'
 import { columnWidthsPercent, getColumnMinPx, getColumnWeight, resizeAdjacentPair } from '../lib/columnWeights'
 
 // Module-level: no runtime data dependency, must stay stable across renders.
@@ -292,6 +294,7 @@ const TableRow = memo(function TableRow({
     <tr
       onClick={() => onToggle(row.original.slug)}
       data-future={future || undefined}
+      data-press-slug={row.original.slug}
       // No hover tint for an already-owned row — it would sit on top of and wash out the
       // owned highlight, hiding the very state the highlight exists to show.
       // 3.8e: inaccessible (obtainable in none of the selected games) rows are muted and their
@@ -535,13 +538,16 @@ function HomePage() {
   }, [dataset, search])
   const entriesBySlug = useMemo(() => new Map(entries.map((entry) => [entry.slug, entry])), [entries])
 
-  // 3.7b "obtained from" picker: which entry it's open for, and the element it's anchored to.
-  const [picker, setPicker] = useState<{ slug: string; anchor: HTMLElement } | null>(null)
+  // 3.7b "obtained from" picker: which entry it's open for, and the element it's anchored to. No anchor = the Pokémon's
+  // sheet, opened by a long press (3.93), which has the same games inside.
+  const [picker, setPicker] = useState<{ slug: string; anchor: HTMLElement | null } | null>(null)
   const toggleGamePicker = useCallback(
     (slug: string, anchor: HTMLElement) => setPicker((prev) => (prev?.anchor === anchor ? null : { slug, anchor })),
     [],
   )
   const closeGamePicker = useCallback(() => setPicker(null), [])
+  useLongPress(useCallback((slug: string) => setPicker({ slug, anchor: null }), []))
+  const popoverSlug = picker?.anchor ? picker.slug : null
   // Undefined (so nothing renders) if its entry was filtered out while open. Any other way of
   // changing the table (hiding a column, switching list/tier) starts with a tap outside the
   // popover, which already closes it.
@@ -569,6 +575,8 @@ function HomePage() {
       checked: tagged.includes(game.id),
     }))
   }, [pickerEntry, activeList])
+
+  const pickerEmptyMessage = pickerEntry?.availableIn === null ? 'No availability data' : 'Not obtainable in the selected games'
 
   // Deliberately does NOT depend on ownedIds/toggleOwned — TableRow renders the "owned" cell
   // itself from props instead of through this column's cell definition. Keeping this stable
@@ -945,7 +953,7 @@ function HomePage() {
                   matches={searchMatches}
                   onToggle={toggleOwned}
                   ownedGames={activeList.ownedGames}
-                  pickerSlug={picker?.slug ?? null}
+                  pickerSlug={popoverSlug}
                   onOpenGames={toggleGamePicker}
                 />
               ) : (
@@ -1061,7 +1069,7 @@ function HomePage() {
                         position={index + 1}
                         owned={ownedIds.has(row.original.slug)}
                         ownedGames={getOwnedGames(activeList, row.original.slug)}
-                        pickerOpen={picker?.slug === row.original.slug}
+                        pickerOpen={popoverSlug === row.original.slug}
                         onToggle={toggleOwned}
                         columnsKey={columnsKey}
                       />
@@ -1075,6 +1083,18 @@ function HomePage() {
           </>
         )}
       </div>
+      {picker && !picker.anchor && pickerEntry && dataset && (
+        <PokemonSheet
+          dataset={dataset}
+          entry={pickerEntry}
+          owned={ownedIds.has(pickerEntry.slug)}
+          options={pickerOptions}
+          emptyMessage={pickerEmptyMessage}
+          onToggleOwned={() => toggleOwned(pickerEntry.slug)}
+          onToggleGame={(gameId) => toggleOwnedGame(pickerEntry.slug, gameId)}
+          onClose={closeGamePicker}
+        />
+      )}
       </ShinyContext.Provider>
       </SpritesContext.Provider>
       {pendingTier && activeList && tierSets && (
@@ -1094,12 +1114,12 @@ function HomePage() {
           }}
         />
       )}
-      {picker && pickerEntry && (
+      {picker?.anchor && pickerEntry && (
         <GamePickerPopover
           anchor={picker.anchor}
           title={`Obtained from — ${pickerEntry.name}`}
           options={pickerOptions}
-          emptyMessage={pickerEntry.availableIn === null ? 'No availability data' : 'Not obtainable in the selected games'}
+          emptyMessage={pickerEmptyMessage}
           onToggle={(gameId) => toggleOwnedGame(pickerEntry.slug, gameId)}
           onClose={closeGamePicker}
         />

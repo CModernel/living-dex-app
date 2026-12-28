@@ -9,6 +9,7 @@ import GameIcon from './GameIcon'
 // sprite until owned (3.54/3.55), slots hidden by filters are dimmed and inert. Tap = owned, also for a Pokémon outside
 // the tier (3.88: it never counts in the tier's progress). An owned tile has a strip at the bottom with the games it
 // came from, which opens the "obtained from" picker (3.87).
+// `data-press-slug`: holding the tile opens its sheet on touch devices (3.93).
 
 type SlotState = 'active' | 'filtered' | 'future'
 
@@ -119,7 +120,7 @@ const Tile = memo(function Tile({
       ? 'border-dashed border-border opacity-60 hover:opacity-100 [&_img]:brightness-[.3] [&_img]:grayscale'
       : 'border-border bg-background hover:border-foreground/30'
   return (
-    <div className={`relative aspect-square ${dim ? 'opacity-25' : ''}`}>
+    <div data-press-slug={entry.slug} className={`relative aspect-square ${dim ? 'opacity-25' : ''}`}>
       <button
         type="button"
         onClick={() => onToggle(entry.slug)}

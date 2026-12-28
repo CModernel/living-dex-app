@@ -124,3 +124,72 @@ test('grid: own a Pokémon outside the tier and tag its game', async ({ page }, 
   await expect(box.getByRole('button', { name: 'Mark Mon 1 as owned (outside your tier)' })).toHaveAttribute('aria-pressed', 'true')
   await box.screenshot({ path: `e2e/results/grid-games-${info.project.name}.png` })
 })
+
+// 3.93: holding a Pokémon opens its sheet on a touchscreen device, with a finger or a mouse, and never marks it.
+test('holding a Pokémon opens its sheet on touch devices only', async ({ page }, info) => {
+  const mobile = info.project.name === 'mobile'
+  await mockNetwork(page)
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4.5" fill="#e8472b"/></svg>'
+  await page.route(/example\.invalid/, (route) => route.fulfill({ contentType: 'image/svg+xml', body: svg }))
+  await page.goto('./')
+  await page.evaluate(() => localStorage.clear())
+  await page.reload()
+  await startList(page)
+
+  const sheet = page.getByRole('dialog', { name: 'Mon 2', exact: true })
+  const row = page.getByRole('row').filter({ has: page.getByText('Mon 2', { exact: true }) })
+  const checkbox = row.getByRole('checkbox')
+  const centre = async (target: Locator) => {
+    await target.scrollIntoViewIfNeeded()
+    const box = (await target.boundingBox())!
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+  }
+  const name = page.getByText('Mon 2', { exact: true })
+
+  // Mouse (also what a mouse plugged into a tablet does).
+  let at = await centre(name)
+  await page.mouse.move(at.x, at.y)
+  await page.mouse.down()
+  await page.waitForTimeout(700)
+  await page.mouse.up()
+  if (!mobile) {
+    await expect(sheet).toHaveCount(0)
+    await expect(checkbox).toBeChecked() // a slow click is still a click
+    return
+  }
+  await expect(sheet).toBeVisible()
+  await sheet.getByRole('button', { name: 'Close' }).tap()
+  await expect(sheet).toHaveCount(0)
+  await expect(checkbox).not.toBeChecked()
+
+  // Finger, in the grid.
+  await page.getByRole('button', { name: 'Grid' }).tap()
+  const tile = page.getByRole('button', { name: 'Mark Mon 2 as owned', exact: true })
+  const cdp = await page.context().newCDPSession(page)
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', point?: { x: number; y: number }) =>
+    cdp.send('Input.dispatchTouchEvent', { type, touchPoints: point ? [point] : [] })
+  at = await centre(tile)
+  await touch('touchStart', at)
+  await touch('touchMove', { x: at.x, y: at.y - 40 }) // scrolling: no sheet
+  await page.waitForTimeout(700)
+  await touch('touchEnd')
+  await expect(sheet).toHaveCount(0)
+
+  at = await centre(tile)
+  await touch('touchStart', at)
+  await expect(sheet).toBeVisible()
+  await touch('touchEnd')
+  await page.waitForTimeout(400)
+  await expect(sheet).toBeVisible() // releasing neither closes it nor marks the Pokémon
+  await expect(sheet.getByRole('button', { name: 'Mark as owned' })).toBeVisible()
+  await sheet.getByTitle('Gold', { exact: true }).tap()
+  await expect(sheet.getByRole('button', { name: 'Owned' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(sheet.getByRole('heading', { name: '#0002 Mon 2' })).toBeVisible()
+  await page.waitForTimeout(400) // colour transitions
+  await page.screenshot({ path: 'e2e/results/pokemon-sheet.png' })
+  await page.touchscreen.tap(20, 20) // outside
+  await expect(sheet).toHaveCount(0)
+  await expect(tile).toHaveAttribute('aria-pressed', 'true')
+  await tile.tap({ position: { x: 10, y: 10 } }) // a short tap still toggles
+  await expect(tile).toHaveAttribute('aria-pressed', 'false')
+})
