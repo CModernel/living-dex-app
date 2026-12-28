@@ -933,6 +933,15 @@ even if the `3.X` task order below does.
       "Sync now", "Account settings" and "Sign out". Settings → "Account" keeps export, delete and privacy. Still hidden
       without `VITE_SUPABASE_*`. Sign-in returns to `/settings` (the registered redirect URL).
       Tests: CloudSection (account menu, dialog, unknown session), e2e project `sync` (dialog and menu, desktop and 375 px).
+- [x] **3.87 Games in the grid** ✅ **Done 2026-12-28.** An owned grid tile has a strip at the bottom with its game badges (two,
+      then "+N"; the handheld icon when none), which opens the same "Obtained from" picker as the table.
+      The picker now spells out the picked games (touch has no hover tooltip).
+      Tests: BoxGrid (strip), HomePage (tag from the grid), e2e grid (desktop and mobile).
+- [x] **3.88 Own a Pokémon outside the tier** ✅ **Done 2026-12-28.** Slots of a bigger plan (Final Form with a Living Form plan)
+      can be marked and tagged, in the grid and in the table's future rows (replaces "reserved slots are inert", 3.18/3.19b).
+      They are shown in colour with a dashed border and never count in the tier's progress, box counts or completion; they do
+      count for trophies and when the tier grows. With no bigger plan there is no slot for them.
+      Tests: BoxGrid, HomePage (progress stays 0 / 1), e2e grid.
 - [ ] **3.77 Hosted deploy pipeline** (2026-11-15). Second workflow/host integration for the hosted edition (Cloudflare Pages or Netlify), `VITE_BASE` for the root path, SPA fallback, env + redirect URLs documented. Needs the user's host account; re-check the host's current terms. Sonnet high.
       Tests: `edition.test.ts` for `VITE_BASE`, bundle grep (community build has no Supabase URL / donate URL, hosted has
       both), e2e smoke on the hosted preview build (served from `/`, deep link to /settings works). Manual: open the

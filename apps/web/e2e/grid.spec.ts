@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Locator } from '@playwright/test'
 import { mockNetwork, startList } from './fixture'
 
 // 3.18: HOME-style boxes (6 × 5) numbered by the box plan.
@@ -86,4 +86,41 @@ test('the view toggle does not move; Columns and Filters open above the sticky b
 
   await page.getByText('Filters', { exact: true }).click()
   await expect(page.locator('details[open]')).toHaveCount(1)
+})
+
+// 3.87 / 3.88: Final Form list with a Living Form plan: a Pokémon outside the tier can be owned and tagged in the grid.
+test('grid: own a Pokémon outside the tier and tag its game', async ({ page }, info) => {
+  await mockNetwork(page)
+  // A visible sprite, so the screenshot shows the difference between a missing and an owned slot.
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4.5" fill="#e8472b"/></svg>'
+  await page.route(/example\.invalid/, (route) => route.fulfill({ contentType: 'image/svg+xml', body: svg }))
+  await page.goto('./')
+  await page.evaluate(() => localStorage.clear())
+  await page.reload()
+  await startList(page)
+  await page.evaluate(() => {
+    const state = JSON.parse(localStorage.getItem('living-dex:user-state')!)
+    const [list] = Object.values<Record<string, unknown>>(state.lists)
+    Object.assign(list, { tier: 'final-form', layoutTier: 'living-form', settings: { viewMode: 'grid' } })
+    localStorage.setItem('living-dex:user-state', JSON.stringify(state))
+  })
+  await page.reload()
+  const box = page.getByRole('region', { name: 'Box 1' })
+  await box.getByRole('button', { name: 'Mark Mon 1 as owned (outside your tier)' }).click()
+  await box.getByRole('button', { name: 'Mark Mon 2 as owned' }).click()
+  await expect(box.getByRole('heading')).toContainText('1/10')
+  await expect(page.getByText(/1 owned outside this tier/)).toBeVisible()
+
+  const strip = box.getByRole('button', { name: 'Obtained from games for Mon 1', exact: true })
+  // On a phone everything is a tap: nothing here may depend on hover.
+  const press = (target: Locator) => (info.project.name === 'mobile' ? target.tap() : target.click())
+  await press(strip)
+  const picker = page.getByRole('dialog', { name: /Obtained from/ })
+  for (const game of ['Red', 'Gold', 'Scarlet']) await press(picker.getByTitle(game, { exact: true }))
+  await expect(picker.getByText('Red, Gold, Scarlet')).toBeVisible() // full names, not only the letters
+  await page.screenshot({ path: `e2e/results/grid-games-picker-${info.project.name}.png` })
+  await page.keyboard.press('Escape')
+  await expect(strip).toHaveAttribute('title', 'Obtained from: Red, Gold, Scarlet')
+  await expect(box.getByRole('button', { name: 'Mark Mon 1 as owned (outside your tier)' })).toHaveAttribute('aria-pressed', 'true')
+  await box.screenshot({ path: `e2e/results/grid-games-${info.project.name}.png` })
 })

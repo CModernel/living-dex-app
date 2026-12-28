@@ -21,6 +21,10 @@ function renderGrid(props: Partial<Parameters<typeof BoxGrid>[0]> = {}) {
       visible={new Set(slugs.filter((s) => s !== 'm1' && s !== 'm2'))} // m2 hidden by a filter
       ownedIds={new Set(['m0', 'm31'])}
       onToggle={onToggle}
+      matches={null}
+      ownedGames={undefined}
+      pickerSlug={null}
+      onOpenGames={() => {}}
       {...props}
     />,
   )
@@ -36,19 +40,40 @@ test('one card per box, 30 positions each, with owned/total per box', () => {
   expect(box2.querySelector('.grid')!.children).toHaveLength(30)
 })
 
-test('tapping an active slot toggles owned; reserved and filtered slots are inert', () => {
+test('tapping a slot toggles owned, also outside the tier (3.88); filtered slots are inert', () => {
   const onToggle = renderGrid()
   expect(screen.getByRole('button', { name: 'Mark Mon m0 as owned' })).toHaveAttribute('aria-pressed', 'true')
   fireEvent.click(screen.getByRole('button', { name: 'Mark Mon m3 as owned' }))
   expect(onToggle).toHaveBeenCalledWith('m3')
-  expect(screen.queryByRole('button', { name: 'Mark Mon m1 as owned' })).not.toBeInTheDocument()
-  expect(screen.getByRole('img', { name: 'Mon m1 (reserved for your planned goal)' })).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Mark Mon m1 as owned (outside your tier)' }))
+  expect(onToggle).toHaveBeenCalledWith('m1')
   expect(screen.getByRole('img', { name: 'Mon m2 (hidden by filters)' })).toBeInTheDocument()
 })
 
-test('reserved slots always show the Pokémon, in darkened black and white (3.54/3.55)', () => {
+test('slots outside the tier show the Pokémon in darkened black and white until owned (3.54/3.55/3.88)', () => {
   renderGrid()
-  const reserved = screen.getByRole('img', { name: 'Mon m1 (reserved for your planned goal)' })
+  const reserved = screen.getByRole('button', { name: 'Mark Mon m1 as owned (outside your tier)' })
   expect(reserved.querySelector('img')).not.toBeNull()
   expect(reserved.className).toContain('grayscale')
+})
+
+test('an owned slot outside the tier is in colour and does not count in the box', () => {
+  renderGrid({ ownedIds: new Set(['m1']) })
+  expect(screen.getByRole('button', { name: 'Mark Mon m1 as owned (outside your tier)' }).className).not.toContain('grayscale')
+  expect(within(screen.getByRole('region', { name: 'Box 1' })).getByRole('heading')).toHaveTextContent('Box 10/29')
+})
+
+test('owned tiles show their games and open the picker without toggling owned (3.87)', () => {
+  const onOpenGames = vi.fn()
+  const onToggle = renderGrid({ ownedGames: { m0: ['red', 'gold', 'x'] }, pickerSlug: 'm0', onOpenGames })
+  const strip = screen.getByRole('button', { name: 'Obtained from games for Mon m0' })
+  expect(strip).toHaveAttribute('title', 'Obtained from: Red, Gold, X')
+  expect(strip).toHaveAttribute('aria-expanded', 'true')
+  expect(strip).toHaveTextContent('+1')
+  fireEvent.click(strip)
+  expect(onOpenGames).toHaveBeenCalledWith('m0', strip)
+  expect(onToggle).not.toHaveBeenCalled()
+  // Owned without a game still offers the picker; a tile that is not owned does not.
+  expect(screen.getByRole('button', { name: 'Obtained from games for Mon m31' })).toHaveAttribute('title', 'Pick the game(s) it was obtained from')
+  expect(screen.queryByRole('button', { name: 'Obtained from games for Mon m3' })).not.toBeInTheDocument()
 })

@@ -1090,14 +1090,18 @@ test('a new user picks a tier from big tiles; Box/Slot stay locked until the pla
   expect(slotOf('Charizard')).toEqual(['1', '3'])
   expect(storedLists()[0]).toMatchObject({ tier: 'final-form', layoutTier: 'living-form-full' })
 
-  // Future slots: hidden by default, shown greyed (not ownable) with their real Box/Slot.
+  // Future slots: hidden by default, shown greyed with their real Box/Slot; they can be owned without counting in the tier (3.88).
   expect(screen.queryByText('Bulbasaur')).not.toBeInTheDocument()
   fireEvent.click(screen.getByRole('checkbox', { name: 'Show future slots' }))
   await waitFor(() => expect(screen.getByText('Bulbasaur')).toBeInTheDocument())
   expect(slotOf('Bulbasaur')).toEqual(['1', '1'])
-  expect(screen.getByRole('checkbox', { name: /mark bulbasaur as owned/i })).toBeDisabled()
   fireEvent.click(screen.getByText('Bulbasaur'))
-  expect(storedLists()[0].ownedIds).toEqual([])
+  await waitFor(() => expect(storedLists()[0].ownedIds).toEqual(['bulbasaur']))
+  expect(screen.getByRole('checkbox', { name: /mark bulbasaur as owned/i })).toBeChecked()
+  expect(screen.getByText(/1 owned outside this tier/)).toBeInTheDocument()
+  expect(screen.getByText('0 / 1 owned')).toBeInTheDocument()
+  fireEvent.click(screen.getByText('Bulbasaur'))
+  await waitFor(() => expect(storedLists()[0].ownedIds).toEqual([]))
 })
 
 test('"same as tier" keeps the plan on the same tier and unlocks Box/Slot; the plan can still grow later (3.19b)', async () => {
@@ -1260,11 +1264,35 @@ test('the grid shows HOME-style boxes by the plan, marks owned, and the choice p
   expect(screen.queryByText('Columns')).not.toBeInTheDocument()
   // Living Form Full order: bulbasaur, pikachu-female (reserved), charizard (slot 3). The grid shows reserved slots
   // by default (3.33): grey sprites with the name.
-  expect(within(box).getAllByRole('img', { name: /reserved for your planned goal/ })).toHaveLength(2)
+  expect(within(box).getAllByRole('button', { name: /outside your tier/ })).toHaveLength(2)
   fireEvent.click(within(box).getByRole('button', { name: 'Mark Charizard as owned' }))
   await waitFor(() => expect(storedLists()[0].ownedIds).toEqual(['charizard']))
   expect(within(box).getByRole('heading')).toHaveTextContent('1/1')
   expect(storedLists()[0].settings?.viewMode).toBe('grid')
+})
+
+test('in the grid a Pokémon outside the tier can be owned and tagged with a game, without counting in the tier (3.87/3.88)', async () => {
+  seedTieredList({ tier: 'final-form', layoutTier: 'living-form-full' })
+  const data = structuredClone(mockDataset)
+  Object.values(data.pokemon).forEach((e) => (e.games = { red: 'obtainable', gold: 'conditional' }))
+  global.fetch = vi.fn(async () => ({ ok: true, json: async () => data }) as Response)
+  renderHomePage()
+  await waitFor(() => expect(screen.getByText('Charizard')).toBeInTheDocument())
+  fireEvent.click(screen.getByRole('button', { name: 'Switch to grid view' }))
+  const box = await screen.findByRole('region', { name: 'Box 1' })
+  expect(within(box).queryByRole('button', { name: /Obtained from games/ })).not.toBeInTheDocument()
+
+  fireEvent.click(within(box).getByRole('button', { name: 'Mark Bulbasaur as owned (outside your tier)' }))
+  await waitFor(() => expect(storedLists()[0].ownedIds).toEqual(['bulbasaur']))
+  expect(within(box).getByRole('heading')).toHaveTextContent('0/1')
+  expect(screen.getByText('0 / 1 owned')).toBeInTheDocument()
+
+  fireEvent.click(within(box).getByRole('button', { name: 'Obtained from games for Bulbasaur' }))
+  const picker = screen.getByRole('dialog', { name: /Obtained from/ })
+  fireEvent.click(within(picker).getByRole('checkbox', { name: 'Red' }))
+  await waitFor(() => expect(storedLists()[0].ownedGames).toEqual({ bulbasaur: ['red'] }))
+  expect(within(box).getByRole('button', { name: 'Obtained from games for Bulbasaur' })).toHaveAttribute('title', 'Obtained from: Red')
+  expect(storedLists()[0].ownedIds).toEqual(['bulbasaur'])
 })
 
 test('switching to the grid keeps the table mounted (hidden) so switching back does not rebuild its rows (3.62)', async () => {
@@ -1336,7 +1364,7 @@ test('"Show future slots" is a table-only option; the grid always shows reserved
   fireEvent.click(screen.getByRole('button', { name: 'Switch to grid view' }))
   const box = await screen.findByRole('region', { name: 'Box 1' })
   expect(screen.queryByRole('checkbox', { name: 'Show future slots' })).not.toBeInTheDocument()
-  expect(within(box).getAllByRole('img', { name: /reserved for your planned goal/ })).toHaveLength(2)
+  expect(within(box).getAllByRole('button', { name: /outside your tier/ })).toHaveLength(2)
 })
 
 test('Columns and Filters menus are mutually exclusive (3.53)', async () => {
@@ -1397,8 +1425,8 @@ test('in the grid, search dims the tiles that do not match and keeps the box lay
   renderWithData()
   const box = await screen.findByRole('region', { name: 'Box 1' })
   fireEvent.change(screen.getByRole('searchbox', { name: 'Search Pokémon' }), { target: { value: 'charizard' } })
-  await waitFor(() => expect(within(box).getByRole('button', { name: 'Mark Bulbasaur as owned' })).toHaveClass('opacity-25'))
-  expect(within(box).getByRole('button', { name: 'Mark Charizard as owned' })).not.toHaveClass('opacity-25')
+  await waitFor(() => expect(within(box).getByRole('button', { name: 'Mark Bulbasaur as owned' }).parentElement).toHaveClass('opacity-25'))
+  expect(within(box).getByRole('button', { name: 'Mark Charizard as owned' }).parentElement).not.toHaveClass('opacity-25')
 })
 
 test('trophies count every list together, whichever list is active (3.30)', async () => {

@@ -102,3 +102,12 @@ test('page scroll and resize close it, but scrolling its own list does not', asy
   fireEvent(window, new Event('resize'))
   expect(onClose).toHaveBeenCalledTimes(2)
 })
+
+test('spells out the picked games, since the badges only carry letters (3.87)', async () => {
+  const { rerender } = render(<Harness />)
+  expect(await screen.findByText('Red')).toBeInTheDocument()
+  rerender(<Harness items={options.map((o) => ({ ...o, checked: true }))} />)
+  expect(screen.getByText('Red, Gold')).toBeInTheDocument()
+  rerender(<Harness items={options.map((o) => ({ ...o, checked: false }))} />)
+  expect(screen.getByText('No game picked yet')).toBeInTheDocument()
+})

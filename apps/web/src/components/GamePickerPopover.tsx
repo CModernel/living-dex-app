@@ -33,6 +33,7 @@ function GamePickerPopover({
   onToggle: (gameId: string) => void
   onClose: () => void
 }) {
+  const picked = options.filter((option) => option.checked).map((option) => option.name)
   const popoverRef = useRef<HTMLDivElement>(null)
   const [position, setPosition] = useState<{ top: number; left: number; maxHeight: number } | null>(null)
   const focusedForAnchor = useRef<HTMLElement | null>(null)
@@ -94,10 +95,15 @@ function GamePickerPopover({
       style={position ?? { top: 0, left: 0, visibility: 'hidden' }}
     >
       <p className="shrink-0 px-1.5 pb-1 text-xs font-semibold tracking-wide text-muted uppercase">{title}</p>
+      {/* The badges only carry letters and touch has no hover tooltip, so the picked games are spelled out (3.87). */}
+      {options.length > 0 && (
+        <p aria-live="polite" className="max-h-20 shrink-0 overflow-y-auto px-1.5 pb-1.5 text-sm">
+          {picked.length > 0 ? picked.join(', ') : <span className="text-muted">No game picked yet</span>}
+        </p>
+      )}
       {options.length === 0 ? (
         <p className="px-1.5 py-1 text-muted">{emptyMessage}</p>
       ) : (
-        // Natural height capped at 18rem; on a short screen the container's maxHeight squeezes it further.
         // Natural height capped at 18rem; on a short screen the container's maxHeight squeezes it further.
         <div className="max-h-72 min-h-0 overflow-y-auto overscroll-contain p-1">
           <GameChips options={options} onToggle={onToggle} />

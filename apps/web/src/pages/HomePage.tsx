@@ -50,6 +50,7 @@ import { createPortal } from 'react-dom'
 import BoxGrid from '../components/BoxGrid'
 import ColumnVisibilityMenu from '../components/ColumnVisibilityMenu'
 import FilterMenu from '../components/FilterMenu'
+import GameIcon from '../components/GameIcon'
 import GamePickerPopover, { type GamePickerOption } from '../components/GamePickerPopover'
 import ListsSidebar from '../components/ListsSidebar'
 import GuideLink from '../components/GuideLink'
@@ -91,7 +92,7 @@ const features = tableFeatures({
 // (3.8d) where the entry is obtainable or conditional — null when the dataset has no availability
 // data for it — and `selectedGameCount` the denominator shown next to it.
 // `box`/`slot` are 0 while the box plan is undecided (3.19b: shown as a lock). `future` rows belong to a bigger
-// planned tier: greyed, not ownable, shown only with "Show future slots".
+// planned tier: greyed until owned (3.88), never counted in the tier, shown only with "Show future slots".
 type TableEntry = PokemonEntry & {
   box: number
   slot: number
@@ -241,22 +242,6 @@ function findNearestColumn(rects: { id: string; left: number; right: number }[],
   return closestId
 }
 
-// Color handheld for the "obtained from" button: purple when no game is tagged, brand blue when
-// some are, so it reads as a pressable control rather than a plain icon.
-function GameIcon({ active }: { active: boolean }) {
-  const body = active ? '#208aef' : '#6C3FC4'
-  const edge = active ? '#0C447C' : '#3C2078'
-  return (
-    <svg viewBox="0 0 22 26" width="18" height="21" aria-hidden="true">
-      <rect x="1" y="1" width="20" height="24" rx="3" fill={body} stroke={edge} />
-      <rect x="4" y="4" width="14" height="10" rx="1.5" fill="#B9E3C6" stroke={edge} />
-      <path d="M6 19h4M8 17v4" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" />
-      <circle cx="15" cy="18" r="1.6" fill="#fff" />
-      <circle cx="17.5" cy="20.5" r="1.6" fill="#fff" />
-    </svg>
-  )
-}
-
 // Only entries WITH availability data can be inaccessible; missing data isn't "unobtainable".
 function isInaccessible(entry: TableEntry): boolean {
   return entry.availableIn !== null && entry.availableIn.length === 0
@@ -305,15 +290,15 @@ const TableRow = memo(function TableRow({
   const future = row.original.future
   return (
     <tr
-      onClick={future ? undefined : () => onToggle(row.original.slug)}
+      onClick={() => onToggle(row.original.slug)}
       data-future={future || undefined}
       // No hover tint for an already-owned row — it would sit on top of and wash out the
       // owned highlight, hiding the very state the highlight exists to show.
       // 3.8e: inaccessible (obtainable in none of the selected games) rows are muted and their
       // sprites desaturated, so they stay in the list but read as "not for you" at a glance.
       className={
-        future
-          ? 'row-fade border-b border-border bg-border/10 text-muted opacity-40 last:border-b-0 [&_img]:brightness-[.35] [&_img]:grayscale'
+        future && !owned
+          ? 'row-fade cursor-pointer border-b border-border bg-border/10 text-muted opacity-40 last:border-b-0 hover:opacity-70 [&_img]:brightness-[.35] [&_img]:grayscale'
           : `cursor-pointer border-b border-border last:border-b-0 ${owned ? 'bg-brand/15' : 'hover:bg-border/20'} ${isInaccessible(row.original) ? 'text-muted [&_img]:grayscale' : ''}`
       }
     >
@@ -324,8 +309,7 @@ const TableRow = memo(function TableRow({
               <input
                 type="checkbox"
                 checked={owned}
-                disabled={future}
-                title={future ? 'Part of your planned goal: unlocks when you advance to it' : undefined}
+                title={future ? 'Outside your tier: you can own it, but it does not count in this tier' : undefined}
                 onChange={() => onToggle(row.original.slug)}
                 onClick={(e) => e.stopPropagation()}
                 aria-label={`Mark ${row.original.name} as owned`}
@@ -337,7 +321,6 @@ const TableRow = memo(function TableRow({
                 aria-label={`Obtained from games for ${row.original.name}`}
                 aria-haspopup="dialog"
                 aria-expanded={pickerOpen}
-                disabled={future}
                 title={
                   ownedGames.length > 0
                     ? `Obtained from: ${ownedGames.map((id) => GAME_NAMES[id] ?? id).join(', ')}`
@@ -562,7 +545,13 @@ function HomePage() {
   // Undefined (so nothing renders) if its entry was filtered out while open. Any other way of
   // changing the table (hiding a column, switching list/tier) starts with a tap outside the
   // popover, which already closes it.
-  const pickerEntry = picker ? entriesBySlug.get(picker.slug) : undefined
+  // The grid has its own filters and always shows the whole plan, so there the entry comes from the dataset.
+  const pickerEntry = useMemo(() => {
+    if (!picker || !dataset) return undefined
+    if (viewMode !== 'grid') return entriesBySlug.get(picker.slug)
+    const entry = Object.values(dataset.pokemon).find((e) => e.slug === picker.slug)
+    return entry && { ...entry, availableIn: hasAvailabilityData(entry) ? availableGames(entry, selectedGameIds) : null }
+  }, [picker, dataset, viewMode, entriesBySlug, selectedGameIds])
   const pickerOptions = useMemo((): GamePickerOption[] => {
     if (!pickerEntry) return []
     const tagged = getOwnedGames(activeList, pickerEntry.slug)
@@ -935,7 +924,8 @@ function HomePage() {
             </div>
             {ownedOutside > 0 && (
               <p className="-mt-2 mb-3 text-xs text-muted">
-                {ownedOutside} owned outside this tier (kept, shown again when you switch back)
+                {ownedOutside} owned outside this tier (kept, but not counted in its progress)
+                {viewMode === 'table' && decided && layoutTier !== tierId && !showFutureSlots && '. Turn on "Show future slots" to see them.'}
               </p>
             )}
             {/* 3.58/3.62: the table (604 memoised rows) stays mounted, only hidden, while the grid is shown, so switching back
@@ -951,6 +941,9 @@ function HomePage() {
                   ownedIds={ownedIds}
                   matches={searchMatches}
                   onToggle={toggleOwned}
+                  ownedGames={activeList.ownedGames}
+                  pickerSlug={picker?.slug ?? null}
+                  onOpenGames={toggleGamePicker}
                 />
               ) : (
                 <p role="status" className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted">
