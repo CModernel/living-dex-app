@@ -948,6 +948,8 @@ even if the `3.X` task order below does.
 - [x] **3.90 Logo links to Home** ✅ **Done 2026-12-28.** Tests: Layout, e2e ui.
 - [x] **3.91 Wrong sprite after a search** ✅ **Done 2026-12-29.** Table rows were keyed by position, so an `<img>` passed to
       another entry and kept its old picture while the new one loaded. Now keyed by slug (`getRowId`). Test: HomePage.
+- [x] **3.92 Dex column first** ✅ **Done 2026-12-29.** Dex is shown by default, left of the sprite, and wide enough for its
+      four digits on a phone. Saved layouts get it once (`prefsVersion` 2), except the order if another column was put first.
 - [ ] **3.77 Hosted deploy pipeline** (2026-11-15). Second workflow/host integration for the hosted edition (Cloudflare Pages or Netlify), `VITE_BASE` for the root path, SPA fallback, env + redirect URLs documented. Needs the user's host account; re-check the host's current terms. Sonnet high.
       Tests: `edition.test.ts` for `VITE_BASE`, bundle grep (community build has no Supabase URL / donate URL, hosted has
       both), e2e smoke on the hosted preview build (served from `/`, deep link to /settings works). Manual: open the

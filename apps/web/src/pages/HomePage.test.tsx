@@ -222,7 +222,7 @@ test('clicking the checkbox directly does not double-toggle via the row handler'
   })
 })
 
-test('only Dex is visible by default, right after the sprite; Types, Box, Slot and the rest start hidden', async () => {
+test('only Dex is visible by default, left of the sprite; Types, Box, Slot and the rest start hidden', async () => {
   window.localStorage.clear()
   seedDefaultList()
   global.fetch = vi.fn(async () => ({ ok: true, json: async () => mockDataset }) as Response)
@@ -232,7 +232,7 @@ test('only Dex is visible by default, right after the sprite; Types, Box, Slot a
   expect(screen.getByText('0001')).toBeInTheDocument()
   expect(screen.queryByText(/^pre$/i)).not.toBeInTheDocument()
   const headers = screen.getAllByRole('columnheader').map((th) => th.textContent?.replace(/[⠿▲▼]/g, '').trim())
-  expect(headers).toEqual(['Sprite', 'Dex', 'Name', 'Owned'])
+  expect(headers).toEqual(['Dex', 'Sprite', 'Name', 'Owned'])
   expect(screen.queryByText('grass')).not.toBeInTheDocument()
 })
 
@@ -543,12 +543,12 @@ test('a drag can\'t push either neighbour below the minimum width (3.8f)', async
   renderHomePage()
   await waitFor(() => expect(screen.getByText('Bulbasaur')).toBeInTheDocument())
 
-  // Dex (56) | its right neighbour: dragging far left can't take Dex below MIN_COLUMN_PX (24).
-  const dexHandle = screen.getByTestId('resize-handle-dex')
-  fireEvent.pointerDown(dexHandle, { clientX: 1000, clientY: 0, button: 0 })
-  fireEvent.pointerMove(dexHandle, { clientX: 0, clientY: 0 })
-  fireEvent.pointerUp(dexHandle, { clientX: 0, clientY: 0 })
-  await waitFor(() => expect(storedSizing().dex).toBe(24))
+  // Box (44) | its right neighbour: dragging far left can't take Box below MIN_COLUMN_PX (24).
+  const boxHandle = screen.getByTestId('resize-handle-box')
+  fireEvent.pointerDown(boxHandle, { clientX: 1000, clientY: 0, button: 0 })
+  fireEvent.pointerMove(boxHandle, { clientX: 0, clientY: 0 })
+  fireEvent.pointerUp(boxHandle, { clientX: 0, clientY: 0 })
+  await waitFor(() => expect(storedSizing().box).toBe(24))
 
   // Slot | Owned: Owned keeps its own, larger floor (84 px, 3.22: checkbox + game button), so it never shrinks below it.
   const handle = screen.getByTestId('resize-handle-slot')
@@ -1031,7 +1031,7 @@ test('Reset columns in the menu restores the default layout', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Reset columns' }))
   await waitFor(() => expect(screen.queryByText('grass')).not.toBeInTheDocument())
   const headers = screen.getAllByRole('columnheader').map((th) => th.textContent?.replace(/[⠿▲▼]/g, '').trim())
-  expect(headers).toEqual(['Sprite', 'Dex', 'Name', 'Owned'])
+  expect(headers).toEqual(['Dex', 'Sprite', 'Name', 'Owned'])
 })
 
 // --- 3.19 / 3.19b: tier picker, box plan banner, stable Box/Slot, owned safety ----------------------------------

@@ -42,9 +42,10 @@ test('per-side minimums are honoured (e.g. sprite)', () => {
   expect(shrink.left).toBe(48)
 })
 
-test('sprite has a larger minimum than the default', () => {
+test('sprite and dex have a larger minimum than the default', () => {
   expect(getColumnMinPx('sprite')).toBe(48)
-  expect(getColumnMinPx('dex')).toBe(MIN_COLUMN_PX)
+  expect(getColumnMinPx('dex')).toBe(60)
+  expect(getColumnMinPx('box')).toBe(MIN_COLUMN_PX)
 })
 
 // ---- 3.22 floors at render time ----

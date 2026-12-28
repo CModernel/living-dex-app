@@ -17,9 +17,13 @@ test('header shows the logo and the page has no horizontal scroll', async ({ pag
   await page.screenshot({ path: 'e2e/results/home.png' })
 })
 
-test('only Dex is shown by default, right after the sprite; Types and Box/Slot are hidden', async ({ page }) => {
+test('only Dex is shown by default, left of the sprite; Types and Box/Slot are hidden', async ({ page }) => {
   const headers = (await page.getByRole('columnheader').allTextContents()).map((t) => t.replace(/[⠿▲▼]/g, '').trim())
-  expect(headers).toEqual(['Sprite', 'Dex', 'Name', 'Owned'])
+  expect(headers).toEqual(['Dex', 'Sprite', 'Name', 'Owned'])
+  // 3.92: the number is not cut off, on a phone either.
+  const number = page.getByText('0001', { exact: true })
+  expect(await number.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+  await page.screenshot({ path: `e2e/results/dex-first-${test.info().project.name}.png` })
   await page.getByText('Columns', { exact: true }).click()
   await page.getByRole('checkbox', { name: 'Types' }).check()
   await expect(page.getByText('grass').first()).toBeVisible()

@@ -15,17 +15,24 @@ import { DEFAULT_USER_STATE, type UserPreferences } from './types.js'
  * 3. `prefsVersion` < 1: `types` became a hideable column. It was always visible before, and it is
  *    absent from a stored `visibleColumns`, so it's added once here (then the version is stamped)
  *    or it would silently vanish for existing users.
+ * 4. `prefsVersion` < 2 (3.92): Dex moved to the left of the sprite and is shown by default. Applied once; the order
+ *    changes only if the sprite still leads, so someone who arranged the start of the table keeps it.
  */
 export function reconcilePreferences(stored: Partial<UserPreferences> | undefined): UserPreferences {
   const defaults = DEFAULT_USER_STATE.preferences
   let merged: UserPreferences = { ...defaults, ...stored }
-  if (stored && (stored.prefsVersion ?? 0) < 1) {
+  const storedVersion = stored?.prefsVersion ?? 0
+  if (stored && storedVersion < 1) {
     const visible = merged.visibleColumns.includes('types') ? merged.visibleColumns : [...merged.visibleColumns, 'types']
     merged = { ...merged, visibleColumns: visible, prefsVersion: 1 }
   }
+  if (stored && storedVersion < 2) {
+    const visible = merged.visibleColumns.includes('dex') ? merged.visibleColumns : [...merged.visibleColumns, 'dex']
+    merged = { ...merged, visibleColumns: visible, prefsVersion: 2 }
+  }
   if (!stored?.columnOrder) return merged
 
-  const columnOrder = [...stored.columnOrder]
+  let columnOrder = [...stored.columnOrder]
   const visibleColumns = [...merged.visibleColumns]
 
   defaults.columnOrder.forEach((id, defaultIndex) => {
@@ -35,6 +42,8 @@ export function reconcilePreferences(stored: Partial<UserPreferences> | undefine
     columnOrder.splice(predecessorIndex + 1, 0, id)
     if (defaults.visibleColumns.includes(id) && !visibleColumns.includes(id)) visibleColumns.push(id)
   })
+
+  if (storedVersion < 2 && columnOrder[0] === 'sprite') columnOrder = ['dex', ...columnOrder.filter((id) => id !== 'dex')]
 
   return { ...merged, columnOrder, visibleColumns }
 }

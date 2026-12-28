@@ -6,9 +6,10 @@ export const MIN_COLUMN_PX = 24
 
 // Columns whose content gets unreadable below the default minimum. Sprite's image scales with
 // its column, so below ~48px it turns into a smudge. Owned holds the checkbox and the "obtained from"
-// button side by side, which a phone with many columns used to clip (3.22).
+// button side by side, which a phone with many columns used to clip (3.22). Dex fits its four digits (3.92).
 export const COLUMN_MIN_PX: Record<string, number> = {
   sprite: 48,
+  dex: 60,
   owned: 84,
 }
 

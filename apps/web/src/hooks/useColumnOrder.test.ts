@@ -17,8 +17,8 @@ describe('useColumnOrder', () => {
     const { result } = renderHook(() => useColumnOrder(), { wrapper })
 
     expect(result.current.columnOrder).toEqual([
-      'sprite',
       'dex',
+      'sprite',
       'name',
       'species',
       'types',
@@ -73,7 +73,7 @@ describe('useColumnOrder', () => {
     const { result, rerender } = renderHook(() => useColumnOrder(), { wrapper })
 
     // Initial order
-    expect(result.current.columnOrder[0]).toBe('sprite')
+    expect(result.current.columnOrder[0]).toBe('dex')
 
     // Change order
     act(() => {

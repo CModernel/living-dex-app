@@ -83,7 +83,7 @@ test('getUserState reconciles a legacy stored state with the current default col
   const loaded = await getUserState()
 
   assert.deepEqual(loaded.preferences.columnOrder, [
-    'sprite', 'name', 'species', 'types', 'box', 'slot', 'position', 'dex', 'generation', 'region', 'availability', 'evolutionStage', 'owned',
+    'dex', 'sprite', 'name', 'species', 'types', 'box', 'slot', 'position', 'generation', 'region', 'availability', 'evolutionStage', 'owned',
   ])
   // Types predates hiding, so a legacy state keeps it visible.
   assert.deepEqual(loaded.preferences.visibleColumns, ['dex', 'types'])
