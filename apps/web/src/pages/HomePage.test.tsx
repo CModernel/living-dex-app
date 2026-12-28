@@ -1305,8 +1305,10 @@ test('in the grid a Pokémon outside the tier can be owned and tagged with a gam
   expect(within(box).getByRole('heading')).toHaveTextContent('0/1')
   expect(screen.getByText('0 / 1 owned')).toBeInTheDocument()
 
-  fireEvent.click(within(box).getByRole('button', { name: 'Obtained from games for Bulbasaur' }))
-  const picker = screen.getByRole('dialog', { name: /Obtained from/ })
+  // 3.95: no game button on the tile yet; a right click opens the Pokémon's sheet.
+  expect(within(box).queryByRole('button', { name: /Obtained from games/ })).not.toBeInTheDocument()
+  fireEvent.contextMenu(within(box).getByRole('button', { name: 'Mark Bulbasaur as owned (outside your tier)' }))
+  const picker = screen.getByRole('dialog', { name: 'Bulbasaur' })
   fireEvent.click(within(picker).getByRole('checkbox', { name: 'Red' }))
   await waitFor(() => expect(storedLists()[0].ownedGames).toEqual({ bulbasaur: ['red'] }))
   expect(within(box).getByRole('button', { name: 'Obtained from games for Bulbasaur' })).toHaveAttribute('title', 'Obtained from: Red')

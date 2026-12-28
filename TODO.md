@@ -956,6 +956,9 @@ even if the `3.X` task order below does.
 - [x] **3.94 Top margin in the iOS home screen app** ✅ **Done 2026-12-29.** The layout keeps clear of the status bar and home
       bar (`--safe-top`, `--safe-bottom`), the header gets more air, and the clock area takes its colour. Tests: e2e ui;
       seen on the iOS 26.4 simulator, light and dark. Real iPhone: **Pending: user runs it.**
+- [x] **3.95 Pokémon sheet: drag to close, right click** ✅ **Done 2026-12-29.** Dragging the sheet down with a finger closes
+      it, bigger ✕, right click opens it in the grid on any device, and the grid no longer has the console icon (the
+      games of a tagged Pokémon stay and open the sheet). Tests: useLongPress, useDragToDismiss, BoxGrid, e2e grid.
 - [ ] **3.77 Hosted deploy pipeline** (2026-11-15). Second workflow/host integration for the hosted edition (Cloudflare Pages or Netlify), `VITE_BASE` for the root path, SPA fallback, env + redirect URLs documented. Needs the user's host account; re-check the host's current terms. Sonnet high.
       Tests: `edition.test.ts` for `VITE_BASE`, bundle grep (community build has no Supabase URL / donate URL, hosted has
       both), e2e smoke on the hosted preview build (served from `/`, deep link to /settings works). Manual: open the

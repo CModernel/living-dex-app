@@ -4,9 +4,9 @@ import { useSpriteSource } from '../hooks/useSpriteSource'
 import Dialog from './Dialog'
 import GameChips, { type GameChipOption } from './GameChips'
 
-// 3.93: opened by holding a Pokémon (see useLongPress): big sprite, Dex number and name, owned, and the games it came
-// from. A shortcut, not the only way: the owned tap and the game button stay on the row/tile. In a portal so it covers
-// the table's hover preview, which is one too.
+// 3.93: opened by holding a Pokémon, or with a right click in the grid (see useLongPress): big sprite, Dex number and
+// name, owned, and the games it came from. In the grid it is the only place to pick them (3.95); a table row also has its
+// game button. In a portal so it covers the table's hover preview, which is one too.
 function PokemonSheet({
   dataset,
   entry,
@@ -30,15 +30,19 @@ function PokemonSheet({
   const picked = options.filter((option) => option.checked).map((option) => option.name)
   return createPortal(
     <Dialog label={entry.name} onClose={onClose} sheet className="w-[24rem]">
-      <div className="relative flex flex-col gap-4">
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close"
-          className="absolute -top-2 -right-2 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-muted hover:bg-border/40 hover:text-foreground"
-        >
-          <span aria-hidden="true">✕</span>
-        </button>
+      <div className="flex flex-col gap-4">
+        {/* Stays in the corner while a long list of games scrolls. No height of its own (the negative margin undoes the gap). */}
+        <div className="sticky top-0 z-10 -mb-4 h-0">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="absolute -top-2 -right-2 flex h-12 w-12 cursor-pointer items-center justify-center rounded-full bg-border text-2xl leading-none text-foreground hover:brightness-95 dark:hover:brightness-125"
+          >
+            <span aria-hidden="true">✕</span>
+          </button>
+        </div>
+        <span aria-hidden="true" className="mx-auto -mt-2 hidden h-1.5 w-12 rounded-full bg-muted/40 pointer-coarse:block" />
         <div className="flex flex-col items-center gap-2 text-center">
           {src && <img src={src} onError={onError} alt="" className="h-44 w-44 object-contain" />}
           <h3 className="px-8 text-lg font-semibold">

@@ -112,15 +112,22 @@ test('grid: own a Pokémon outside the tier and tag its game', async ({ page }, 
   await expect(page.getByText(/1 owned outside this tier/)).toBeVisible()
 
   const strip = box.getByRole('button', { name: 'Obtained from games for Mon 1', exact: true })
+  await expect(strip).toHaveCount(0) // 3.95: no game yet, so nothing on the tile
   // On a phone everything is a tap: nothing here may depend on hover.
   const press = (target: Locator) => (info.project.name === 'mobile' ? target.tap() : target.click())
-  await press(strip)
-  const picker = page.getByRole('dialog', { name: /Obtained from/ })
+  // 3.95: a right click opens the Pokémon's sheet (Playwright sends the same event a real one does).
+  const tile = box.getByRole('button', { name: 'Mark Mon 1 as owned (outside your tier)' })
+  await tile.click({ button: 'right' })
+  const picker = page.getByRole('dialog', { name: 'Mon 1', exact: true })
   for (const game of ['Red', 'Gold', 'Scarlet']) await press(picker.getByTitle(game, { exact: true }))
   await expect(picker.getByText('Red, Gold, Scarlet')).toBeVisible() // full names, not only the letters
   await page.screenshot({ path: `e2e/results/grid-games-picker-${info.project.name}.png` })
   await page.keyboard.press('Escape')
   await expect(strip).toHaveAttribute('title', 'Obtained from: Red, Gold, Scarlet')
+  await press(strip) // the games on the tile open the same sheet
+  await expect(picker).toBeVisible()
+  await picker.getByRole('button', { name: 'Close' }).click()
+  await expect(picker).toHaveCount(0)
   await expect(box.getByRole('button', { name: 'Mark Mon 1 as owned (outside your tier)' })).toHaveAttribute('aria-pressed', 'true')
   await box.screenshot({ path: `e2e/results/grid-games-${info.project.name}.png` })
 })
@@ -187,6 +194,27 @@ test('holding a Pokémon opens its sheet on touch devices only', async ({ page }
   await expect(sheet.getByRole('heading', { name: '#0002 Mon 2' })).toBeVisible()
   await page.waitForTimeout(400) // colour transitions
   await page.screenshot({ path: 'e2e/results/pokemon-sheet.png' })
+  // 3.95: dragging the sheet down closes it, even from a button; a short drag springs back.
+  const drag = async (distance: number) => {
+    const from = await centre(sheet.getByRole('button', { name: 'Owned' }))
+    await touch('touchStart', from)
+    for (let i = 1; i <= 10; i++) {
+      await touch('touchMove', { x: from.x, y: from.y + (distance * i) / 10 })
+      await page.waitForTimeout(30)
+    }
+    await touch('touchEnd')
+  }
+  const resting = (await sheet.boundingBox())!.y
+  await drag(60)
+  await expect.poll(async () => (await sheet.boundingBox())!.y).toBeCloseTo(resting, 0)
+  await drag(200)
+  await expect(sheet).toHaveCount(0)
+  await expect(tile).toHaveAttribute('aria-pressed', 'true') // the drag did not press the button
+
+  at = await centre(tile)
+  await touch('touchStart', at)
+  await expect(sheet).toBeVisible()
+  await touch('touchEnd')
   await page.touchscreen.tap(20, 20) // outside
   await expect(sheet).toHaveCount(0)
   await expect(tile).toHaveAttribute('aria-pressed', 'true')

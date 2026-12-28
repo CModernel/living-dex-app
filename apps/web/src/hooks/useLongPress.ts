@@ -11,6 +11,7 @@ const hasTouchscreen = () => window.matchMedia('(any-pointer: coarse)').matches
  * mouse, on devices with a touchscreen. One set of listeners serves every row and tile. The click that follows the
  * release is swallowed (it would mark the Pokémon, or close what just opened), and so is the browser's own long-press
  * menu; the matching CSS (no image callout, selection or drag) is in index.css.
+ * 3.95: with `data-press-menu` too (grid tiles), a right click does the same on any device, instead of the browser menu.
  */
 export function useLongPress(onLongPress: (slug: string) => void) {
   const callback = useRef(onLongPress)
@@ -64,7 +65,17 @@ export function useLongPress(onLongPress: (slug: string) => void) {
       },
       options,
     )
-    window.addEventListener('contextmenu', (e) => (press || fired) && e.preventDefault(), options)
+    window.addEventListener(
+      'contextmenu',
+      (e) => {
+        if (press || fired) return e.preventDefault()
+        const slug = e.target instanceof Element ? e.target.closest<HTMLElement>('[data-press-menu]')?.dataset.pressSlug : undefined
+        if (!slug) return
+        e.preventDefault()
+        callback.current(slug)
+      },
+      options,
+    )
     return () => {
       cancel()
       controller.abort()

@@ -539,14 +539,15 @@ function HomePage() {
   const entriesBySlug = useMemo(() => new Map(entries.map((entry) => [entry.slug, entry])), [entries])
 
   // 3.7b "obtained from" picker: which entry it's open for, and the element it's anchored to. No anchor = the Pokémon's
-  // sheet, opened by a long press (3.93), which has the same games inside.
+  // sheet, opened by a long press (3.93) or a right click in the grid (3.95), which has the same games inside.
   const [picker, setPicker] = useState<{ slug: string; anchor: HTMLElement | null } | null>(null)
   const toggleGamePicker = useCallback(
     (slug: string, anchor: HTMLElement) => setPicker((prev) => (prev?.anchor === anchor ? null : { slug, anchor })),
     [],
   )
   const closeGamePicker = useCallback(() => setPicker(null), [])
-  useLongPress(useCallback((slug: string) => setPicker({ slug, anchor: null }), []))
+  const openSheet = useCallback((slug: string) => setPicker({ slug, anchor: null }), [])
+  useLongPress(openSheet)
   const popoverSlug = picker?.anchor ? picker.slug : null
   // Undefined (so nothing renders) if its entry was filtered out while open. Any other way of
   // changing the table (hiding a column, switching list/tier) starts with a tap outside the
@@ -953,8 +954,7 @@ function HomePage() {
                   matches={searchMatches}
                   onToggle={toggleOwned}
                   ownedGames={activeList.ownedGames}
-                  pickerSlug={popoverSlug}
-                  onOpenGames={toggleGamePicker}
+                  onOpenSheet={openSheet}
                 />
               ) : (
                 <p role="status" className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted">

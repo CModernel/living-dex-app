@@ -1,8 +1,10 @@
 import { useEffect, useRef, type ReactNode } from 'react'
+import { useDragToDismiss } from '../hooks/useDragToDismiss'
 
 // Shared modal: blurred backdrop, rounded card, fade/scale-in (see index.css; reduced-motion safe).
 // Closes on Escape and on a backdrop click. Focus moves into the dialog on open unless a child
-// already took it (e.g. an autoFocus input). `sheet`: on a phone it sits at the bottom edge, full width.
+// already took it (e.g. an autoFocus input). `sheet`: on a phone it sits at the bottom edge, full width,
+// and dragging it down with a finger closes it (3.95).
 function Dialog({
   label,
   onClose,
@@ -19,6 +21,7 @@ function Dialog({
   const cardRef = useRef<HTMLDivElement>(null)
   const onCloseRef = useRef(onClose)
   onCloseRef.current = onClose
+  useDragToDismiss(cardRef, sheet, onClose)
 
   useEffect(() => {
     const card = cardRef.current

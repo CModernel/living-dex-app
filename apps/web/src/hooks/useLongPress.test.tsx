@@ -90,3 +90,26 @@ test('a trembling finger still counts, and the browser menu is blocked only duri
   wait()
   expect(onLongPress).toHaveBeenCalledTimes(1)
 })
+
+test.each([true, false])('right click opens it on grid tiles only (3.95), touchscreen: %s', (touchscreen) => {
+  setTouchscreen(touchscreen)
+  const { onLongPress, onClick, tile } = setup()
+  down(tile, { button: 2, pointerType: 'mouse' })
+  expect(fireEvent.contextMenu(tile)).toBe(true) // a table row keeps the browser menu
+  expect(onLongPress).not.toHaveBeenCalled()
+  tile.setAttribute('data-press-menu', '')
+  down(tile, { button: 2, pointerType: 'mouse' })
+  expect(fireEvent.contextMenu(tile)).toBe(false)
+  expect(onLongPress).toHaveBeenCalledExactlyOnceWith('arceus')
+  expect(onClick).not.toHaveBeenCalled()
+})
+
+test('grid tile: the menu event Android sends during a hold does not open it twice', () => {
+  const { onLongPress, tile } = setup()
+  tile.setAttribute('data-press-menu', '')
+  down(tile, { pointerType: 'touch' })
+  fireEvent.contextMenu(tile)
+  wait()
+  fireEvent.contextMenu(tile)
+  expect(onLongPress).toHaveBeenCalledTimes(1)
+})

@@ -23,8 +23,7 @@ function renderGrid(props: Partial<Parameters<typeof BoxGrid>[0]> = {}) {
       onToggle={onToggle}
       matches={null}
       ownedGames={undefined}
-      pickerSlug={null}
-      onOpenGames={() => {}}
+      onOpenSheet={() => {}}
       {...props}
     />,
   )
@@ -63,17 +62,14 @@ test('an owned slot outside the tier is in colour and does not count in the box'
   expect(within(screen.getByRole('region', { name: 'Box 1' })).getByRole('heading')).toHaveTextContent('Box 10/29')
 })
 
-test('owned tiles show their games and open the picker without toggling owned (3.87)', () => {
-  const onOpenGames = vi.fn()
-  const onToggle = renderGrid({ ownedGames: { m0: ['red', 'gold', 'x'] }, pickerSlug: 'm0', onOpenGames })
-  const strip = screen.getByRole('button', { name: 'Obtained from games for Mon m0' })
-  expect(strip).toHaveAttribute('title', 'Obtained from: Red, Gold, X')
-  expect(strip).toHaveAttribute('aria-expanded', 'true')
-  expect(strip).toHaveTextContent('+1')
-  fireEvent.click(strip)
-  expect(onOpenGames).toHaveBeenCalledWith('m0', strip)
+test('the games of an owned tile open its sheet without toggling owned; no game, no button (3.87/3.95)', () => {
+  const onOpenSheet = vi.fn()
+  const onToggle = renderGrid({ ownedGames: { m0: ['red', 'gold', 'x'], m3: ['red'] }, onOpenSheet })
+  const games = screen.getByRole('button', { name: /^Obtained from games/ }) // only m0: m31 has no game, m3 is not owned
+  expect(games).toHaveAttribute('title', 'Obtained from: Red, Gold, X')
+  expect(games).toHaveTextContent('+1')
+  fireEvent.click(games)
+  expect(onOpenSheet).toHaveBeenCalledExactlyOnceWith('m0')
   expect(onToggle).not.toHaveBeenCalled()
-  // Owned without a game still offers the picker; a tile that is not owned does not.
-  expect(screen.getByRole('button', { name: 'Obtained from games for Mon m31' })).toHaveAttribute('title', 'Pick the game(s) it was obtained from')
-  expect(screen.queryByRole('button', { name: 'Obtained from games for Mon m3' })).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Mark Mon m31 as owned' })).toHaveTextContent('0031')
 })
