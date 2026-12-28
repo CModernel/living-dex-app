@@ -946,6 +946,8 @@ even if the `3.X` task order below does.
       there only (`navigator.standalone`); Android and browser tabs keep the native one. It reloads the page (new version,
       data and sync). Tests: PullToRefresh (4), e2e ui (mobile, emulated). Real iPhone: **Pending: user runs it.**
 - [x] **3.90 Logo links to Home** ✅ **Done 2026-12-28.** Tests: Layout, e2e ui.
+- [x] **3.91 Wrong sprite after a search** ✅ **Done 2026-12-29.** Table rows were keyed by position, so an `<img>` passed to
+      another entry and kept its old picture while the new one loaded. Now keyed by slug (`getRowId`). Test: HomePage.
 - [ ] **3.77 Hosted deploy pipeline** (2026-11-15). Second workflow/host integration for the hosted edition (Cloudflare Pages or Netlify), `VITE_BASE` for the root path, SPA fallback, env + redirect URLs documented. Needs the user's host account; re-check the host's current terms. Sonnet high.
       Tests: `edition.test.ts` for `VITE_BASE`, bundle grep (community build has no Supabase URL / donate URL, hosted has
       both), e2e smoke on the hosted preview build (served from `/`, deep link to /settings works). Manual: open the

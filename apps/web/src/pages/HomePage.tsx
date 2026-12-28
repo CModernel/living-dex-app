@@ -647,6 +647,9 @@ function HomePage() {
       features,
       columns,
       data: tableRows,
+      // 3.91: rows are keyed by entry, not by position (the default). By position, a search or filter hands a row's
+      // <img> to another entry, and the browser keeps painting the old picture until the new one has loaded.
+      getRowId: (entry) => entry.slug,
       state: { columnVisibility, columnOrder, sorting },
       onColumnVisibilityChange: setColumnVisibility,
       onColumnOrderChange: setColumnOrder,

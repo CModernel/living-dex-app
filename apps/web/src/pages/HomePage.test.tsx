@@ -292,6 +292,24 @@ test('sprites render from PokeJungle when the dataset provides them', async () =
   )
 })
 
+// 3.91: a browser keeps painting an <img>'s old picture until its new src has loaded, so an <img> handed over from
+// another entry shows the wrong Pokémon for a while.
+test('searching never reuses the image of a different Pokémon (3.91)', async () => {
+  global.fetch = vi.fn(async () => ({ ok: true, json: async () => mockDataset }) as Response)
+  const { container } = renderHomePage()
+  await waitFor(() => expect(screen.getByText('Bulbasaur')).toBeInTheDocument())
+
+  const imageOf = (name: string) => screen.getByText(name).closest('tr')!.querySelector('img')
+  const charizard = imageOf('Charizard')
+  const others = [...container.querySelectorAll('tbody img')].filter((img) => img !== charizard)
+  expect(others.length).toBeGreaterThan(0)
+  fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'charizard' } })
+
+  await waitFor(() => expect(screen.queryByText('Bulbasaur')).not.toBeInTheDocument())
+  expect(others).not.toContain(imageOf('Charizard'))
+  expect(imageOf('Charizard')).toBe(charizard)
+})
+
 test('a sprite that fails to load falls back to the PokeAPI url', async () => {
   global.fetch = vi.fn(async () => ({ ok: true, json: async () => mockDataset }) as Response)
   const { container } = renderHomePage()
