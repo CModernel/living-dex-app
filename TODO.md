@@ -928,6 +928,11 @@ even if the `3.X` task order below does.
       Google sign-in is already enabled on the project and needs no email. Pick a provider (check its current free
       plan), set it in Supabase → Authentication → SMTP Settings, add the host URL to the Google client's origins.
       Sonnet low, user does the console steps. Tests: manual (several magic links within an hour). **Pending: user runs it.**
+- [x] **3.86 Sign in from the header** ✅ **Done 2026-12-28.** "Sign in" button in the header (`AccountButton`, dialog in
+      `SignInButton`: Google first, then magic link); signed in, a round account button opens a menu with the sync state,
+      "Sync now", "Account settings" and "Sign out". Settings → "Account" keeps export, delete and privacy. Still hidden
+      without `VITE_SUPABASE_*`. Sign-in returns to `/settings` (the registered redirect URL).
+      Tests: CloudSection (account menu, dialog, unknown session), e2e project `sync` (dialog and menu, desktop and 375 px).
 - [ ] **3.77 Hosted deploy pipeline** (2026-11-15). Second workflow/host integration for the hosted edition (Cloudflare Pages or Netlify), `VITE_BASE` for the root path, SPA fallback, env + redirect URLs documented. Needs the user's host account; re-check the host's current terms. Sonnet high.
       Tests: `edition.test.ts` for `VITE_BASE`, bundle grep (community build has no Supabase URL / donate URL, hosted has
       both), e2e smoke on the hosted preview build (served from `/`, deep link to /settings works). Manual: open the

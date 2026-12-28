@@ -1,10 +1,11 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { PokemonList } from '@living-dex/business-logic'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { CloudSyncProvider } from '../state/CloudSyncContext'
 import { UserStateProvider, useUserState } from '../state/UserStateContext'
 import { seedState, STORAGE_KEY, testList } from '../test/seed'
+import AccountButton from './AccountButton'
 import CloudSection from './CloudSection'
 import SyncIndicator from './SyncIndicator'
 
@@ -62,6 +63,7 @@ const renderSection = () =>
       <UserStateProvider>
         <CloudSyncProvider>
           <SyncIndicator />
+          <AccountButton />
           <CloudSection onExport={onExport} />
           <ListsHandle />
         </CloudSyncProvider>
@@ -70,7 +72,13 @@ const renderSection = () =>
   )
 
 const stored = () => JSON.parse(window.localStorage.getItem(STORAGE_KEY)!).lists as Record<string, PokemonList>
-const status = () => within(screen.getByRole('region', { name: 'Cloud sync' })).getByText(/Last synced|Sync failed|Offline|Not synced/)
+const openAccount = async () => fireEvent.click(await screen.findByRole('button', { name: 'Account: ash@example.com' }))
+const status = () => within(screen.getByRole('group', { name: 'Account menu' })).getByRole('status')
+// The header button comes first; Settings has its own.
+const openSignIn = async () => {
+  fireEvent.click((await screen.findAllByRole('button', { name: 'Sign in' }))[0])
+  return screen.getByRole('dialog', { name: 'Sign in' })
+}
 const signIn = () => (mock.session = { user: { id: 'user-1', email: 'ash@example.com' } })
 
 beforeEach(() => {
@@ -91,10 +99,13 @@ test('renders nothing when this build has no cloud config', () => {
 
 test('signed out: magic link and Google sign-in', async () => {
   renderSection()
+  await openSignIn()
   fireEvent.change(await screen.findByRole('textbox', { name: 'Email' }), { target: { value: 'ash@example.com' } })
   fireEvent.click(screen.getByRole('button', { name: 'Send magic link' }))
   expect(await screen.findByText('Check your email for the sign-in link.')).toBeInTheDocument()
   expect(cloud.signInWithEmail).toHaveBeenCalledWith('ash@example.com')
+  fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+  await openSignIn()
   fireEvent.click(screen.getByRole('button', { name: 'Continue with Google' }))
   expect(cloud.signInWithGoogle).toHaveBeenCalled()
 })
@@ -103,6 +114,7 @@ test('magic link: a second submit while the first is in flight sends nothing and
   let finish: () => void = () => {}
   vi.mocked(cloud.signInWithEmail).mockImplementationOnce(() => new Promise<void>((resolve) => (finish = resolve)))
   renderSection()
+  await openSignIn()
   const input = await screen.findByRole('textbox', { name: 'Email' })
   fireEvent.change(input, { target: { value: 'ash@example.com' } })
   fireEvent.click(screen.getByRole('button', { name: 'Send magic link' }))
@@ -118,6 +130,7 @@ test('magic link: a second submit while the first is in flight sends nothing and
 test('magic link: after a failed send the button is usable again', async () => {
   vi.mocked(cloud.signInWithEmail).mockRejectedValueOnce(new Error('rate limit'))
   renderSection()
+  await openSignIn()
   fireEvent.change(await screen.findByRole('textbox', { name: 'Email' }), { target: { value: 'ash@example.com' } })
   fireEvent.click(screen.getByRole('button', { name: 'Send magic link' }))
   expect(await screen.findByRole('alert')).toHaveTextContent('rate limit')
@@ -129,12 +142,12 @@ test('signed in, it syncs on start with no click: cloud lists arrive, merged and
   signIn()
   mock.rows = { a: testList('a', 'Mine', { ownedIds: ['y'] }), b: testList('b', 'From phone', { ownedIds: ['z'] }) }
   renderSection()
-  expect(await screen.findByText('ash@example.com')).toBeInTheDocument()
+  await openAccount()
   await waitFor(() => expect(status()).toHaveTextContent('Last synced'))
-  expect([...stored().a.ownedIds].sort()).toEqual(['x', 'y'])
+  await waitFor(() => expect([...stored().a.ownedIds].sort()).toEqual(['x', 'y'])) // saving is asynchronous
   expect(stored().b.ownedIds).toEqual(['z'])
   expect(Object.keys(mock.pushes[0]).sort()).toEqual(['a', 'n']) // b is already in the cloud as is
-  // Normal operation is silent in the header; Settings shows the state.
+  // Normal operation is silent in the header; the account menu shows the state.
   expect(screen.queryByRole('status', { name: /Cloud sync:/ })).not.toBeInTheDocument()
 })
 
@@ -157,6 +170,7 @@ test('un-marking and deleting on another device propagate after the first sync',
   seedState([testList('a', 'Mine', { ownedIds: ['x', 'y'] }), testList('gone', 'Old list')])
   signIn()
   renderSection()
+  await openAccount()
   await waitFor(() => expect(status()).toHaveTextContent('Last synced'))
   // Another device un-marks y and deletes "Old list".
   mock.rows = { a: testList('a', 'Mine', { ownedIds: ['x'] }), gone: null }
@@ -169,6 +183,7 @@ test('a local change is pushed automatically a moment later', async () => {
   seedState([testList('a', 'Mine', { ownedIds: ['x'] })])
   signIn()
   renderSection()
+  await openAccount()
   await waitFor(() => expect(status()).toHaveTextContent('Last synced'))
   const before = mock.pushes.length
   act(() => setLists((lists) => ({ ...lists, a: { ...lists.a, ownedIds: [] } })))
@@ -181,6 +196,7 @@ test('a failed sync says so, retries later and changes nothing', async () => {
   signIn()
   mock.pullError = new Error('network down')
   renderSection()
+  await openAccount()
   await waitFor(() => expect(status()).toHaveTextContent('Sync failed: network down. Retrying automatically.'))
   expect(stored().a.ownedIds).toEqual(['x'])
   expect(mock.pushes).toEqual([])
@@ -192,28 +208,59 @@ test('offline: nothing is pulled and the status says changes wait for the networ
   seedState([testList('a', 'Mine')])
   signIn()
   renderSection()
+  await openAccount()
   await waitFor(() => expect(status()).toHaveTextContent('Offline'))
   expect(cloud.pullListRows).not.toHaveBeenCalled()
 })
 
 test('signed out: no header indicator', async () => {
   renderSection()
-  await screen.findByRole('button', { name: 'Send magic link' })
+  await screen.findAllByRole('button', { name: 'Sign in' })
   expect(screen.queryByRole('status', { name: /Cloud sync/ })).not.toBeInTheDocument()
+})
+
+// ---- 3.86 header account button ----
+test('account menu: links to Settings, signs out, and closes on Escape or an outside click', async () => {
+  signIn()
+  renderSection()
+  await openAccount()
+  const menu = () => screen.queryByRole('group', { name: 'Account menu' })
+  expect(within(menu()!).getByRole('link', { name: 'Account settings' })).toHaveAttribute('href', '/settings')
+  fireEvent.keyDown(document, { key: 'Escape' })
+  expect(menu()).not.toBeInTheDocument()
+  await openAccount()
+  fireEvent.mouseDown(document.body)
+  expect(menu()).not.toBeInTheDocument()
+  await openAccount()
+  fireEvent.click(within(menu()!).getByRole('button', { name: 'Sign out' }))
+  expect(cloud.signOut).toHaveBeenCalledTimes(1)
+  expect(menu()).not.toBeInTheDocument()
+})
+
+test('while the session is still unknown the header does not offer "Sign in"', () => {
+  vi.mocked(cloud.watchSession).mockImplementationOnce(() => new Promise(() => {}))
+  renderSection()
+  expect(screen.queryByRole('button', { name: 'Sign in' })).not.toBeInTheDocument()
 })
 
 // ---- 3.44 account data ----
 test('a privacy note is there signed in and signed out', async () => {
   renderSection()
-  await screen.findByRole('button', { name: 'Send magic link' })
-  fireEvent.click(screen.getByText('Privacy'))
-  expect(screen.getByText(/No ads, no tracking/)).toBeVisible()
+  const dialog = await openSignIn()
+  fireEvent.click(within(dialog).getByText('Privacy'))
+  expect(within(dialog).getByText(/No ads, no tracking/)).toBeVisible()
+  cleanup()
+  signIn()
+  renderSection()
+  await screen.findByText('Signed in as')
+  expect(screen.getByText('Privacy')).toBeInTheDocument()
 })
 
 async function openDelete() {
   seedState([testList('a', 'Mine', { ownedIds: ['x'] })])
   signIn()
   renderSection()
+  await openAccount()
   await waitFor(() => expect(status()).toHaveTextContent('Last synced'))
   fireEvent.click(screen.getByRole('button', { name: 'Delete account…' }))
   return screen.getByRole('dialog', { name: 'Delete your account?' })

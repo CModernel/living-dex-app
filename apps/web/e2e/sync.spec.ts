@@ -78,9 +78,41 @@ test('deleting the account (3.44) empties the cloud, signs out and keeps the lis
   await page.waitForTimeout(300) // let the dialog's enter animation finish for the screenshot
   await page.screenshot({ path: 'e2e/results/delete-account.png' })
   await dialog.getByRole('button', { name: 'Delete account' }).click()
-  await expect(page.getByRole('button', { name: 'Send magic link' })).toBeVisible()
+  await expect(page.getByRole('banner').getByRole('button', { name: 'Sign in' })).toBeVisible()
   expect(rows.size).toBe(0)
   await expect(page.getByRole('status', { name: /Cloud sync/ })).toHaveCount(0)
   await page.getByRole('link', { name: 'Home' }).click()
   await expect(owned(page)).toBeChecked()
 })
+
+// 3.86: the header's sign-in dialog and account menu fit on a laptop and on a phone.
+for (const [name, viewport] of Object.entries({ desktop: { width: 1280, height: 800 }, phone: { width: 375, height: 812 } })) {
+  const fits = async (page: Page, box: { x: number; width: number } | null) => {
+    expect(box!.x).toBeGreaterThanOrEqual(0)
+    expect(box!.x + box!.width).toBeLessThanOrEqual(viewport.width)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width)
+  }
+
+  test(`signed out: the header offers Sign in (${name})`, async ({ browser }) => {
+    const page = await (await browser.newContext({ viewport })).newPage()
+    await mockNetwork(page)
+    await page.goto('./')
+    await page.getByRole('banner').getByRole('button', { name: 'Sign in' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Sign in' })
+    await expect(dialog.getByRole('button', { name: 'Continue with Google' })).toBeVisible()
+    await page.waitForTimeout(300) // enter animation
+    await fits(page, await dialog.boundingBox())
+    await page.screenshot({ path: `e2e/results/sign-in-${name}.png` })
+  })
+
+  test(`signed in: the account menu shows the sync state (${name})`, async ({ browser }) => {
+    const page = await device(await browser.newContext({ viewport }), new Map())
+    await page.getByRole('button', { name: `Account: ${USER.email}` }).click()
+    const menu = page.getByRole('group', { name: 'Account menu' })
+    await expect(menu.getByText(/Last synced/)).toBeVisible()
+    await fits(page, await menu.boundingBox())
+    await page.screenshot({ path: `e2e/results/account-menu-${name}.png` })
+    await menu.getByRole('link', { name: 'Account settings' }).click()
+    await expect(page.getByRole('region', { name: 'Account' })).toContainText(USER.email)
+  })
+}

@@ -1,7 +1,7 @@
 # Cloud sync setup (Supabase)
 
 Cloud sync is optional (TODO 3.40/3.41). Without these settings the app builds and works exactly as before: everything stays
-on the device and the Settings page shows no cloud section.
+on the device, with no "Sign in" button in the header and no Account section in Settings.
 
 Living Dex uses a **Supabase project of its own** (decision 3.72): its own users, sessions, JWT secret and keys, never shared
 with other apps such as leetcode-tracker-board. Its tables live in the schema `living_dex` (nothing in `public`), which can be
@@ -55,5 +55,5 @@ sync of an account imports what v1 "Sync now" stored in `user_state`.
 
 ## Later
 - Free projects pause after a week without activity; a small scheduled keepalive can be added if needed.
-- Account deletion (3.44): Settings → Cloud sync → Delete account calls `living_dex.delete_me()`, which deletes the caller
+- Account deletion (3.44): Settings → Account → Delete account calls `living_dex.delete_me()`, which deletes the caller
   from `auth.users`; the foreign keys cascade to their rows. What is stored and why: [PRIVACY.md](PRIVACY.md).

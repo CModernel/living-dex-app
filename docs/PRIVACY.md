@@ -12,5 +12,5 @@ public sources (PokeAPI, PokeJungle); those requests carry no personal data.
 - Where: this app's own Supabase project (database + sign-in), not shared with any other app. Row level security lets
   each account read and write only its own rows.
 - Not done: no ads, no analytics or tracking, nothing sold or shared.
-- Your control: Settings → Data → **Export** downloads everything as a file at any time. Settings → Cloud sync →
+- Your control: Settings → Data → **Export** downloads everything as a file at any time. Settings → Account →
   **Delete account** removes the account and all its cloud data at once (the collections on the device stay there).

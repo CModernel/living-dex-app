@@ -19,7 +19,7 @@ function debugSync(): boolean {
 }
 
 // 3.42: small header status for automatic sync, only when signed in. Normal operation is silent (the state and the
-// last sync time live in Settings → Cloud sync); the header only speaks up when something needs attention.
+// last sync time live in the account menu, 3.86); the header only speaks up when something needs attention.
 function SyncIndicator() {
   const { configured, session, status } = useCloudSync()
   if (!configured || !session) return null

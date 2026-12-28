@@ -1,6 +1,7 @@
 import { NavLink, Outlet } from 'react-router'
 import { useDarkMode } from '../hooks/useDarkMode'
 import { DISCLAIMER } from '../lib/disclaimer'
+import AccountButton from './AccountButton'
 import Logo from './Logo'
 import SupportNote from './SupportNote'
 import SyncIndicator from './SyncIndicator'
@@ -39,6 +40,7 @@ function Layout() {
             >
               {isDark ? '☀️ Light' : '🌙 Dark'}
             </button>
+            <AccountButton />
           </nav>
         </div>
       </header>
