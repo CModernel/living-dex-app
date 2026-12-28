@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { BrowserRouter } from 'react-router'
 import AppRoutes from './AppRoutes'
+import PullToRefresh from './components/PullToRefresh'
 import UpdateToast from './components/UpdateToast'
 import { useDebugEnabled } from './hooks/useDebugEnabled'
 import { useServiceWorkerUpdate } from './hooks/usePwa'
@@ -19,6 +20,7 @@ function App() {
       <CloudSyncProvider>
         <BrowserRouter basename={import.meta.env.BASE_URL}>
           <AppRoutes />
+          <PullToRefresh />
           {updateReady && <UpdateToast onReload={applyUpdate} />}
           {DebugPanel && debug && (
             <Suspense fallback={null}>

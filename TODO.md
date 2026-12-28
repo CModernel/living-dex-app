@@ -942,6 +942,10 @@ even if the `3.X` task order below does.
       They are shown in colour with a dashed border and never count in the tier's progress, box counts or completion; they do
       count for trophies and when the tier grows. With no bigger plan there is no slot for them.
       Tests: BoxGrid, HomePage (progress stays 0 / 1), e2e grid.
+- [x] **3.89 Pull to refresh on iOS** ✅ **Done 2026-12-28.** iOS offers none in a home screen app, so `PullToRefresh` adds one
+      there only (`navigator.standalone`); Android and browser tabs keep the native one. It reloads the page (new version,
+      data and sync). Tests: PullToRefresh (4), e2e ui (mobile, emulated). Real iPhone: **Pending: user runs it.**
+- [x] **3.90 Logo links to Home** ✅ **Done 2026-12-28.** Tests: Layout, e2e ui.
 - [ ] **3.77 Hosted deploy pipeline** (2026-11-15). Second workflow/host integration for the hosted edition (Cloudflare Pages or Netlify), `VITE_BASE` for the root path, SPA fallback, env + redirect URLs documented. Needs the user's host account; re-check the host's current terms. Sonnet high.
       Tests: `edition.test.ts` for `VITE_BASE`, bundle grep (community build has no Supabase URL / donate URL, hosted has
       both), e2e smoke on the hosted preview build (served from `/`, deep link to /settings works). Manual: open the

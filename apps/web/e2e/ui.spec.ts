@@ -187,3 +187,30 @@ test('Dashboard, Lists and Settings have no horizontal scroll', async ({ page })
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), path).toBeLessThanOrEqual(0)
   }
 })
+
+// 3.90
+test('the logo goes back Home', async ({ page }) => {
+  await page.getByRole('link', { name: 'Settings', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible()
+  await page.getByRole('link', { name: 'Living Dex', exact: true }).click()
+  await expect(page.getByText('Mon 1', { exact: true })).toBeVisible()
+})
+
+// 3.89: real touch input, with the flag iOS sets for an app opened from the home screen.
+test('iOS home screen app: pulling down from the top reloads the page', async ({ page }, info) => {
+  test.skip(info.project.name !== 'mobile', 'touch only')
+  await page.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true }))
+  await page.reload()
+  await expect(page.getByText('Mon 1', { exact: true })).toBeVisible()
+  await page.evaluate(() => ((window as unknown as { before: boolean }).before = true))
+  const cdp = await page.context().newCDPSession(page)
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', y?: number) =>
+    cdp.send('Input.dispatchTouchEvent', { type, touchPoints: y === undefined ? [] : [{ x: 300, y }] })
+  await touch('touchStart', 30)
+  for (let y = 50; y <= 210; y += 20) await touch('touchMove', y)
+  await expect(page.getByText('Release to refresh')).toBeVisible()
+  await page.screenshot({ path: 'e2e/results/pull-to-refresh.png' })
+  await touch('touchEnd')
+  await expect.poll(() => page.evaluate(() => 'before' in window).catch(() => true)).toBe(false)
+  await expect(page.getByText('Mon 1', { exact: true })).toBeVisible()
+})

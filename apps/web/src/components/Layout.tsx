@@ -1,4 +1,4 @@
-import { NavLink, Outlet } from 'react-router'
+import { Link, NavLink, Outlet } from 'react-router'
 import { useDarkMode } from '../hooks/useDarkMode'
 import { DISCLAIMER } from '../lib/disclaimer'
 import AccountButton from './AccountButton'
@@ -17,7 +17,10 @@ function Layout() {
     <div className="flex min-h-svh flex-col text-foreground">
       <header className="border-b border-border bg-surface">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-4 py-3">
-          <Logo />
+          {/* 3.90: same as Home; its accessible name is the wordmark ("Living Dex"). */}
+          <Link to="/" className="rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand">
+            <Logo />
+          </Link>
           <nav className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
             <NavLink to="/" end className={navLinkClassName}>
               Home

@@ -21,6 +21,7 @@ function renderLayout() {
         <Routes>
           <Route element={<Layout />}>
             <Route index element={<div>Child content</div>} />
+            <Route path="lists" element={<div>Lists content</div>} />
           </Route>
         </Routes>
       </MemoryRouter>
@@ -34,6 +35,14 @@ test('renders nav links and outlet content', () => {
   expect(screen.getByRole('link', { name: /home/i })).toBeInTheDocument()
   expect(screen.getByRole('link', { name: /lists/i })).toBeInTheDocument()
   expect(screen.getByRole('link', { name: /settings/i })).toBeInTheDocument()
+  expect(screen.getByText('Child content')).toBeInTheDocument()
+})
+
+test('the logo goes Home, like the Home link (3.90)', () => {
+  renderLayout()
+  fireEvent.click(screen.getByRole('link', { name: /lists/i }))
+  expect(screen.getByText('Lists content')).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('link', { name: 'Living Dex' }))
   expect(screen.getByText('Child content')).toBeInTheDocument()
 })
 
