@@ -96,6 +96,7 @@ for (const [name, viewport] of Object.entries({ desktop: { width: 1280, height: 
   test(`signed out: the header offers Sign in (${name})`, async ({ browser }) => {
     const page = await (await browser.newContext({ viewport })).newPage()
     await mockNetwork(page)
+    await page.route('https://example.supabase.co/auth/v1/otp**', (route) => route.fulfill({ json: {} }))
     await page.goto('./')
     await page.getByRole('banner').getByRole('button', { name: 'Sign in' }).click()
     const dialog = page.getByRole('dialog', { name: 'Sign in' })
@@ -103,6 +104,12 @@ for (const [name, viewport] of Object.entries({ desktop: { width: 1280, height: 
     await page.waitForTimeout(300) // enter animation
     await fits(page, await dialog.boundingBox())
     await page.screenshot({ path: `e2e/results/sign-in-${name}.png` })
+    await page.evaluate(() => document.documentElement.classList.add('dark'))
+    await page.screenshot({ path: `e2e/results/sign-in-${name}-dark.png` })
+    await dialog.getByLabel('Email').fill('ash@example.com')
+    await dialog.getByRole('button', { name: 'Continue with email' }).click()
+    await expect(dialog.getByRole('heading', { name: 'Check your email' })).toBeVisible()
+    await page.screenshot({ path: `e2e/results/sign-in-${name}-sent.png` })
   })
 
   test(`signed in: the account menu shows the sync state (${name})`, async ({ browser }) => {

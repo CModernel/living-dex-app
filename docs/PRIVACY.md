@@ -7,7 +7,7 @@ storage on this device. Nothing is sent anywhere. Pokémon data comes with the s
 public sources (PokeAPI, PokeJungle); those requests carry no personal data.
 
 **With an account** (hosted edition, optional):
-- Stored: your email address (to sign you in, by magic link or Google) and your collections (to sync them between devices).
+- Stored: your email address (to sign you in, by email link or Google) and your collections (to sync them between devices).
   Columns, theme and which list is open stay on each device.
 - Where: this app's own Supabase project (database + sign-in), not shared with any other app. Row level security lets
   each account read and write only its own rows.

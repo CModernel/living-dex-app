@@ -929,7 +929,7 @@ even if the `3.X` task order below does.
       plan), set it in Supabase → Authentication → SMTP Settings, add the host URL to the Google client's origins.
       Sonnet low, user does the console steps. Tests: manual (several magic links within an hour). **Pending: user runs it.**
 - [x] **3.86 Sign in from the header** ✅ **Done 2026-12-28.** "Sign in" button in the header (`AccountButton`, dialog in
-      `SignInButton`: Google first, then magic link); signed in, a round account button opens a menu with the sync state,
+      `SignInButton`: Google first, then an email link; never called "magic link" in the UI); signed in, a round account button opens a menu with the sync state,
       "Sync now", "Account settings" and "Sign out". Settings → "Account" keeps export, delete and privacy. Still hidden
       without `VITE_SUPABASE_*`. Sign-in returns to `/settings` (the registered redirect URL).
       Tests: CloudSection (account menu, dialog, unknown session), e2e project `sync` (dialog and menu, desktop and 375 px).

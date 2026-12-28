@@ -97,44 +97,47 @@ test('renders nothing when this build has no cloud config', () => {
   expect(container).toBeEmptyDOMElement()
 })
 
-test('signed out: magic link and Google sign-in', async () => {
+test('signed out: email link and Google sign-in', async () => {
   renderSection()
   await openSignIn()
   fireEvent.change(await screen.findByRole('textbox', { name: 'Email' }), { target: { value: 'ash@example.com' } })
-  fireEvent.click(screen.getByRole('button', { name: 'Send magic link' }))
-  expect(await screen.findByText('Check your email for the sign-in link.')).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Continue with email' }))
+  expect(await screen.findByRole('heading', { name: 'Check your email' })).toBeInTheDocument()
   expect(cloud.signInWithEmail).toHaveBeenCalledWith('ash@example.com')
+  expect(screen.getByText('ash@example.com')).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Use a different email' }))
+  expect(screen.getByRole('textbox', { name: 'Email' })).toHaveValue('ash@example.com')
   fireEvent.click(screen.getByRole('button', { name: 'Close' }))
   await openSignIn()
   fireEvent.click(screen.getByRole('button', { name: 'Continue with Google' }))
   expect(cloud.signInWithGoogle).toHaveBeenCalled()
 })
 
-test('magic link: a second submit while the first is in flight sends nothing and the button shows progress', async () => {
+test('email link: a second submit while the first is in flight sends nothing and the button shows progress', async () => {
   let finish: () => void = () => {}
   vi.mocked(cloud.signInWithEmail).mockImplementationOnce(() => new Promise<void>((resolve) => (finish = resolve)))
   renderSection()
   await openSignIn()
   const input = await screen.findByRole('textbox', { name: 'Email' })
   fireEvent.change(input, { target: { value: 'ash@example.com' } })
-  fireEvent.click(screen.getByRole('button', { name: 'Send magic link' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Continue with email' }))
   const busy = await screen.findByRole('button', { name: 'Sending…' })
   expect(busy).toBeDisabled()
   fireEvent.submit(input.closest('form')!) // Enter pressed while sending
   expect(cloud.signInWithEmail).toHaveBeenCalledTimes(1)
   await act(async () => finish())
-  expect(await screen.findByText('Check your email for the sign-in link.')).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: 'Check your email' })).toBeInTheDocument()
   expect(cloud.signInWithEmail).toHaveBeenCalledTimes(1)
 })
 
-test('magic link: after a failed send the button is usable again', async () => {
-  vi.mocked(cloud.signInWithEmail).mockRejectedValueOnce(new Error('rate limit'))
+test('email link: after a failed send the button is usable again', async () => {
+  vi.mocked(cloud.signInWithEmail).mockRejectedValueOnce(new Error('email rate limit exceeded'))
   renderSection()
   await openSignIn()
   fireEvent.change(await screen.findByRole('textbox', { name: 'Email' }), { target: { value: 'ash@example.com' } })
-  fireEvent.click(screen.getByRole('button', { name: 'Send magic link' }))
-  expect(await screen.findByRole('alert')).toHaveTextContent('rate limit')
-  expect(screen.getByRole('button', { name: 'Send magic link' })).toBeEnabled()
+  fireEvent.click(screen.getByRole('button', { name: 'Continue with email' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('Too many sign-in emails were sent. Try again in an hour, or continue with Google.')
+  expect(screen.getByRole('button', { name: 'Continue with email' })).toBeEnabled()
 })
 
 test('signed in, it syncs on start with no click: cloud lists arrive, merged and new lists go up (3.42)', async () => {
