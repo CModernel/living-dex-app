@@ -12,3 +12,5 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
+# Generated from the private living-dex-organizer (apps/web: npm run data); never commit it here
+apps/web/public/data/

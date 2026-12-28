@@ -26,12 +26,15 @@ jobs:
       # apps/web depends on @cmodernel/living-dex-tiers via a `file:` dependency pointing
       # at ../../../living-dex-organizer/packages/tiers -- a sibling repo, not published to
       # npm. Locally both repos are checked out side by side; replicate that here so the
-      # symlink resolves the same way in CI.
+      # symlink resolves the same way in CI. The build also generates the public dataset from it
+      # (apps/web `npm run data`). The repo is private: read-only deploy key in the secret.
       - name: Checkout living-dex-organizer
         uses: actions/checkout@v4
         with:
           repository: CModernel/living-dex-organizer
           path: living-dex-organizer
+          ssh-key: ${{ secrets.ORGANIZER_DEPLOY_KEY }}
+          persist-credentials: false
 
       - name: Setup Node.js
         uses: actions/setup-node@v4

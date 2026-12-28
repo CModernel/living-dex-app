@@ -4,7 +4,10 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "data": "node ../../../living-dex-organizer/scripts/build-public-dataset.js public/data/v2/living-form-full-data.json",
+    "predev": "npm run data",
     "dev": "vite",
+    "prebuild": "npm run data",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",

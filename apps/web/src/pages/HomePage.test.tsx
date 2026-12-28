@@ -22,63 +22,54 @@ const mockDataset: PokemonDataset = {
   pokemon: {
     bulbasaur: {
       slug: 'bulbasaur',
-      pokeapiSlug: 'bulbasaur',
       csvKeyword: 'bulbasaur',
       name: 'Bulbasaur',
       species: 'Bulbasaur',
       dex: '0001',
       types: ['grass', 'poison'],
       generation: 1,
-      regionalDex: {},
       sprites: { id: '1', hasFemale: false, hasShinyFemale: false, pokejungleId: '0001' },
       evolutionStage: 'pre',
       isAlternateForm: false,
       isGenderVariant: false,
       isRegionalForm: false,
       region: null,
-      hasStatOrTypeDifference: false,
       sortIndex: 0,
     },
     // isGenderVariant entries are excluded by the living-form tier predicate — this
     // fixture entry should never render as a row.
     pikachuFemale: {
       slug: 'pikachu-female',
-      pokeapiSlug: 'pikachu',
       csvKeyword: 'pikachu-f',
       name: 'Pikachu (female)',
       species: 'Pikachu',
       dex: '0025',
       types: ['electric'],
       generation: 1,
-      regionalDex: {},
       sprites: { id: '25', hasFemale: true, hasShinyFemale: false, pokejungleId: '0025-f' },
       evolutionStage: 'mid',
       isAlternateForm: false,
       isGenderVariant: true,
       isRegionalForm: false,
       region: null,
-      hasStatOrTypeDifference: false,
       sortIndex: 1,
     },
     // Only entry with evolutionStage: 'final' — used to verify the tier selector: it's the
     // only fixture entry that survives filtering down to the "Final Form" tier.
     charizard: {
       slug: 'charizard',
-      pokeapiSlug: 'charizard',
       csvKeyword: 'charizard',
       name: 'Charizard',
       species: 'Charizard',
       dex: '0006',
       types: ['fire', 'flying'],
       generation: 1,
-      regionalDex: {},
       sprites: { id: '6', hasFemale: false, hasShinyFemale: false, pokejungleId: '0006' },
       evolutionStage: 'final',
       isAlternateForm: false,
       isGenderVariant: false,
       isRegionalForm: false,
       region: null,
-      hasStatOrTypeDifference: false,
       sortIndex: 2,
     },
   },
@@ -723,11 +714,11 @@ test('dragging a header reorders it without changing the sort (3.8b)', async () 
 
 // --- 3.8d: per-game availability ---
 
-// Alpha: obtainable in Red, conditional in Gold. Bravo: only an event (unobtainable).
+// Alpha: obtainable in Red, conditional in Gold. Bravo: obtainable in no game.
 // Charlie: no availability data at all (older dataset).
 const availabilityDataset = datasetOf([
-  { ...makeEntry('Alpha', '0001', 0), availabilitySteps: { red: 'wild', gold: 'evolve+trade' } },
-  { ...makeEntry('Bravo', '0002', 1), availabilitySteps: { gold: 'event' } },
+  { ...makeEntry('Alpha', '0001', 0), games: { red: 'obtainable' as const, gold: 'conditional' as const } },
+  { ...makeEntry('Bravo', '0002', 1), games: {} },
   makeEntry('Charlie', '0003', 2),
 ])
 
@@ -752,18 +743,6 @@ test('the Availability column counts selected games and lists them in a tooltip 
   expect(availabilityCell('Alpha').querySelector('[title]')).toHaveAttribute('title', 'Red, Gold (conditional)')
   expect(availabilityCell('Bravo').textContent).toBe('0 / 42')
   expect(availabilityCell('Bravo').querySelector('[title]')).toHaveAttribute('title', 'Not obtainable in the selected games')
-  expect(availabilityCell('Charlie').textContent).toBe('—')
-})
-
-test('an old dataset with only the retired letter-code field shows as no data', async () => {
-  await renderWithAvailabilityColumn(
-    datasetOf([
-      { ...makeEntry('Alpha', '0001', 0), availabilitySteps: { red: 'wild' } },
-      { ...makeEntry('Charlie', '0003', 2), availability: { red: 'C', gold: 'ET' } },
-    ]),
-  )
-
-  expect(availabilityCell('Alpha').textContent).toBe('1 / 42')
   expect(availabilityCell('Charlie').textContent).toBe('—')
 })
 

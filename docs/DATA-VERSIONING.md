@@ -4,6 +4,19 @@
 > (2026-08-26) so it isn't lost before the relevant Phase 3/4 work starts. Nothing here is
 > implemented yet — see `TODO.md` for what's actually scheduled.
 
+## Current state (2026-12-28): reduced dataset served by the site
+
+The full dataset lives in the **private** `living-dex-organizer` repo, so jsDelivr can no longer serve it. The web app ships
+its own reduced copy at `<site>/data/v2/living-form-full-data.json`:
+
+- `npm run data` in `apps/web` (automatic before `dev` and `build`) runs the organizer's `scripts/build-public-dataset.js`.
+  It needs the organizer checked out next to this repo and fails without it. The output is git-ignored: **never commit it**.
+- Only allow-listed fields are published, and availability only as a category per game (`games`), not how it is obtained.
+- The deploy workflow checks the organizer out with a read-only deploy key (Actions secret `ORGANIZER_DEPLOY_KEY`).
+- **To publish new data:** push the organizer, then run "Deploy Web to GitHub Pages" by hand (Actions → Run workflow).
+
+The rest of this file is the original design discussion; where it says jsDelivr, read the above.
+
 ## The problem
 
 `fetchDataset()` (`packages/business-logic/src/data.ts`) currently fetches the full dataset from

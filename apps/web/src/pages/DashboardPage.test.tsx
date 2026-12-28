@@ -9,21 +9,18 @@ import DashboardPage from './DashboardPage'
 const entry = (slug: string, name: string, extra: Partial<PokemonEntry>): PokemonEntry =>
   ({
     slug,
-    pokeapiSlug: slug,
     csvKeyword: slug,
     name,
     species: name,
     dex: '0001',
     types: ['grass'],
     generation: 1,
-    regionalDex: {},
     sprites: { id: '1', hasFemale: false, hasShinyFemale: false },
     evolutionStage: 'final',
     isAlternateForm: false,
     isGenderVariant: false,
     isRegionalForm: false,
     region: null,
-    hasStatOrTypeDifference: false,
     sortIndex: 1,
     ...extra,
   }) as PokemonEntry

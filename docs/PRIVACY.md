@@ -3,8 +3,8 @@
 Living Dex is a fan-made, unofficial app. This is what it keeps and where (TODO 3.44).
 
 **Without an account** (the default, and the only mode of the community edition): your collections live in this browser's
-storage on this device. Nothing is sent anywhere. Pokémon data and sprites are downloaded from public sources (PokeAPI,
-PokeJungle, the Living Dex dataset on jsDelivr); those requests carry no personal data.
+storage on this device. Nothing is sent anywhere. Pokémon data comes with the site itself and sprites are downloaded from
+public sources (PokeAPI, PokeJungle); those requests carry no personal data.
 
 **With an account** (hosted edition, optional):
 - Stored: your email address (to sign you in, by magic link or Google) and your collections (to sync them between devices).

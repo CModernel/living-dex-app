@@ -1,13 +1,11 @@
 export type PokemonEntry = {
   slug: string
-  pokeapiSlug: string
   csvKeyword: string
   name: string
   species: string
   dex: string
   types: string[]
   generation: number
-  regionalDex: Record<string, number>
   // `pokejungleId`/`pokejungleShinyId` are optional because the app can be running
   // against a dataset published before those fields existed — see
   // getPokeJungleSpriteUrl. `pokejungleShinyId` is additionally only ever set for the
@@ -31,11 +29,10 @@ export type PokemonEntry = {
   isGenderVariant: boolean
   isRegionalForm: boolean
   region: string | null
-  hasStatOrTypeDifference: boolean
   sortIndex: number
-  // Sparse `{ [gameId]: stepsCell }`, e.g. `{ red: 'gift', sword: 'gift+dlc' }` (missing key =
-  // unobtainable), decoded with availability.ts. Optional because older datasets predate it.
-  availabilitySteps?: Record<string, string>
+  // Availability per game id; a missing game = unobtainable. Read it with availability.ts. Optional:
+  // an entry without it means "no data", not "unobtainable".
+  games?: Record<string, 'obtainable' | 'conditional'>
 }
 
 export type SpriteVariants = {
@@ -61,12 +58,12 @@ export type PokemonDataset = {
   pokemon: Record<string, PokemonEntry>
 }
 
-export const DATASET_URL =
-  'https://cdn.jsdelivr.net/gh/CModernel/living-dex-organizer@main/data/v1/living-form-full-data.json'
+// Reduced dataset served by the deployed web app itself (docs/DATA-VERSIONING.md); its full source is private.
+export const DATASET_URL = 'https://cmodernel.github.io/living-dex-app/data/v2/living-form-full-data.json'
 
 let cached: PokemonDataset | null = null
 
-// `url` lets a build point at another copy of the dataset (e.g. the offline e2e test); the CDN is the default.
+// `url` lets a build point at another copy of the dataset (the web app uses its own origin, the offline e2e test a file).
 export async function fetchDataset(url: string = DATASET_URL): Promise<PokemonDataset> {
   if (cached) return cached
   const res = await fetch(url)

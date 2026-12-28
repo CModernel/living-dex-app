@@ -8,21 +8,18 @@ import type { PokemonEntry } from './data.js'
 function makeEntry(overrides: Partial<PokemonEntry> = {}): PokemonEntry {
   return {
     slug: 'bulbasaur',
-    pokeapiSlug: 'bulbasaur',
     csvKeyword: 'bulbasaur',
     name: 'Bulbasaur',
     species: 'bulbasaur',
     dex: '0001',
     types: ['grass', 'poison'],
     generation: 1,
-    regionalDex: {},
     sprites: { id: '1', hasFemale: false, hasShinyFemale: false },
     evolutionStage: 'pre',
     isAlternateForm: false,
     isGenderVariant: false,
     isRegionalForm: false,
     region: null,
-    hasStatOrTypeDifference: false,
     sortIndex: 0,
     ...overrides,
   }
@@ -66,12 +63,12 @@ test('hideGenderVariants drops gender variants', () => {
 
 test('hideInaccessible drops entries obtainable in none of the selected games', () => {
   const filter: ListFilter = { ...DEFAULT_LIST_FILTER, hideInaccessible: true }
-  const redOnly = makeEntry({ availabilitySteps: { red: 'wild', gold: 'event' } })
+  const redOnly = makeEntry({ games: { red: 'obtainable' } })
   assert.equal(applyListFilter(alwaysTrue, filter, ['red', 'gold'])(redOnly), true)
   assert.equal(applyListFilter(alwaysTrue, filter, ['gold', 'sword'])(redOnly), false)
   assert.equal(applyListFilter(alwaysTrue, filter, [])(redOnly), false)
   // Conditional counts as accessible.
-  assert.equal(applyListFilter(alwaysTrue, filter, ['gold'])(makeEntry({ availabilitySteps: { gold: 'evolve+trade' } })), true)
+  assert.equal(applyListFilter(alwaysTrue, filter, ['gold'])(makeEntry({ games: { gold: 'conditional' } })), true)
   // Off by default.
   assert.equal(applyListFilter(alwaysTrue, DEFAULT_LIST_FILTER, [])(redOnly), true)
 })
@@ -79,8 +76,6 @@ test('hideInaccessible drops entries obtainable in none of the selected games', 
 test('hideInaccessible never hides entries without availability data', () => {
   const filter: ListFilter = { ...DEFAULT_LIST_FILTER, hideInaccessible: true }
   assert.equal(applyListFilter(alwaysTrue, filter, ['red'])(makeEntry()), true)
-  // An old dataset with only the retired letter-code field counts as "no data", not "unobtainable".
-  assert.equal(applyListFilter(alwaysTrue, filter, ['red'])(makeEntry({ availability: { red: 'Ev' } } as never)), true)
 })
 
 test('toggles compose together (AND semantics)', () => {

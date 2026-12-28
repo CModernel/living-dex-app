@@ -5,24 +5,21 @@ function entry(i: number) {
   const slug = `mon-${i}`
   return {
     slug,
-    pokeapiSlug: slug,
     csvKeyword: slug,
     name: `Mon ${i}`,
     species: `Mon ${i}`,
     dex: String(i).padStart(4, '0'),
     types: i % 2 ? ['grass', 'poison'] : ['fire'],
     generation: i <= 14 ? 1 : i <= 28 ? 2 : 3,
-    regionalDex: {},
     sprites: { id: String(i), hasFemale: false, hasShinyFemale: false, pokejungleId: String(i).padStart(4, '0') },
     evolutionStage: (['pre', 'mid', 'final'] as const)[i % 3],
     isAlternateForm: false,
     isGenderVariant: false,
     isRegionalForm: i % 10 === 0,
     region: null,
-    hasStatOrTypeDifference: false,
     sortIndex: i,
     // Obtainable in a few games so the "obtained from" picker has options.
-    availabilitySteps: { red: 'wild', blue: 'wild', gold: 'wild', scarlet: 'wild', go: 'wild' },
+    games: { red: 'obtainable', blue: 'obtainable', gold: 'obtainable', scarlet: 'obtainable', go: 'obtainable' },
   }
 }
 

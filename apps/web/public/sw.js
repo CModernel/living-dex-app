@@ -2,8 +2,8 @@
  *
  * - App shell: navigations are network-first with the cached index.html as the offline fallback; hashed /assets/*
  *   are cache-first (immutable); other same-origin files are stale-while-revalidate.
- * - Dataset (…/data/vN/*.json on the CDN): stale-while-revalidate, so a returning user works offline and gets the
- *   fresh copy next time. The URL carries the data version (v1), so a new data version is a new cache entry.
+ * - Dataset (…/data/vN/*.json, same origin): stale-while-revalidate, so a returning user works offline and gets the
+ *   fresh copy next time. The URL carries the data version (v2), so a new data version is a new cache entry.
  * - Sprites (cross-origin images): cache-first, fetched with CORS so entries stay small (opaque responses are
  *   padded to ~7 MB each by browsers); capped to MAX_SPRITES. The first view of each sprite needs internet.
  * - Updates: a new worker waits; the page shows "New version available" and sends SKIP_WAITING.
