@@ -14,8 +14,8 @@ function Layout() {
   const { isDark, toggle } = useDarkMode()
 
   return (
-    <div className="flex min-h-svh flex-col text-foreground">
-      <header className="border-b border-border bg-surface">
+    <div className="flex min-h-[calc(100svh-var(--safe-top)-var(--safe-bottom))] flex-col text-foreground">
+      <header className="app-header border-b border-border bg-surface">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-4 py-3">
           {/* 3.90: same as Home; its accessible name is the wordmark ("Living Dex"). */}
           <Link to="/" className="rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand">

@@ -929,7 +929,7 @@ function HomePage() {
               </div>
             )}
             {/* 3.26 / 3.32: search + Owned bar stay visible while scrolling; the table header sticks right under them. */}
-            <div ref={stackRef} className="sticky top-0 z-30 -mx-1 mb-3 flex flex-col gap-2 bg-background px-1 pt-2 pb-1">
+            <div ref={stackRef} className="sticky top-[var(--safe-top)] z-30 -mx-1 mb-3 flex flex-col gap-2 bg-background px-1 pt-2 pb-1">
               <SearchBar value={search} onChange={setSearch} />
               <OwnedProgress progress={progress} />
             </div>
@@ -1009,7 +1009,7 @@ function HomePage() {
                                   : undefined
                             }
                             title={header.column.getCanSort() ? 'Click to sort' : undefined}
-                            style={{ top: 'var(--stack-h, 0px)' }}
+                            style={{ top: 'calc(var(--stack-h, 0px) + var(--safe-top, 0px))' }}
                             className={`sticky z-20 cursor-grab overflow-hidden bg-surface p-2.5 text-xs font-semibold tracking-wide text-muted uppercase select-none active:cursor-grabbing ${
                               isDragging ? 'opacity-30' : ''
                             } ${isDropTarget ? 'bg-brand/10' : ''} ${COLUMN_CELL_CLASS[header.column.id] ?? ''}`}

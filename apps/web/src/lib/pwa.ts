@@ -2,6 +2,12 @@
 
 export type PwaHandle = { applyUpdate: () => void }
 
+/** Only iOS defines `navigator.standalone`; it is true when the app was opened from the home screen. */
+export const isIosHomeScreenApp = () => (navigator as Navigator & { standalone?: boolean }).standalone === true
+
+/** Opened as an installed app (no browser bars), on any system. */
+export const isInstalledApp = () => isIosHomeScreenApp() || window.matchMedia('(display-mode: standalone)').matches
+
 /**
  * Registers the service worker and calls `onUpdate` when an updated worker has installed and is waiting. Returns a
  * handle whose `applyUpdate` activates it and reloads the page once it has taken over. A first-ever install (no

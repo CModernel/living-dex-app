@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Locator } from '@playwright/test'
 import { mockNetwork, startList, openSidebar } from './fixture'
 
 test.beforeEach(async ({ page }) => {
@@ -217,4 +217,18 @@ test('iOS home screen app: pulling down from the top reloads the page', async ({
   await touch('touchEnd')
   await expect.poll(() => page.evaluate(() => 'before' in window).catch(() => true)).toBe(false)
   await expect(page.getByText('Mon 1', { exact: true })).toBeVisible()
+})
+
+// 3.94: a phone that reports space taken by its status bar (Chromium has none, so the CSS variable stands in for it).
+test('nothing sits under the phone status bar, at the top or scrolled', async ({ page }) => {
+  await page.addStyleTag({ content: ':root { --safe-top: 59px !important; }' })
+  const top = async (target: Locator) => (await target.boundingBox())!.y
+  expect(await top(page.getByRole('link', { name: 'Living Dex', exact: true }))).toBeGreaterThanOrEqual(59)
+  await page.mouse.wheel(0, 1200)
+  const search = page.getByRole('searchbox')
+  await expect.poll(async () => Math.round(await top(search))).toBeLessThan(80)
+  expect(await top(search)).toBeGreaterThanOrEqual(59)
+  const header = page.getByRole('columnheader').first()
+  const bar = (await search.boundingBox())!
+  expect(await top(header)).toBeGreaterThan(bar.y + bar.height)
 })

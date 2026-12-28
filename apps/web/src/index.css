@@ -22,10 +22,44 @@
   --color-surface: #131316;
 }
 
+/* 3.94: space the phone's own UI takes (clock, notch, home bar). 0 in a normal browser tab; in the app opened from the
+   iOS home screen the page runs under the status bar. */
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
 body {
   margin: 0;
+  padding: var(--safe-top) env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px);
   background-color: var(--color-background);
   color: var(--color-foreground);
+}
+
+#root {
+  padding-bottom: var(--safe-bottom);
+}
+
+/* Keeps the clock readable: scrolled content passes behind this strip, not behind the clock. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 40;
+  height: var(--safe-top);
+  background-color: var(--color-surface);
+}
+
+/* Opened from the home screen (class set in main.tsx) there is no browser bar above the header: it gets a little more
+   air, and the page behind the status bar takes the header's colour, so both read as one block. */
+.standalone body {
+  background-color: var(--color-surface);
+}
+.standalone #root {
+  background-color: var(--color-background);
+}
+.standalone .app-header {
+  padding-top: 0.5rem;
 }
 
 /* Shared button family (3.20 UI polish): one look for every button so they read as pressable. */

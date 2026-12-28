@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { isIosHomeScreenApp } from '../lib/pwa'
 
 const READY_PX = 64 // indicator travel that arms the refresh
 const MAX_PX = 88
@@ -6,9 +7,6 @@ const RESISTANCE = 0.5 // the indicator moves half as far as the finger
 
 // Places where a downward drag means something else (scrolling a panel, dragging a column).
 const IGNORE = '[role="dialog"], .menu-panel, th, input, select, textarea'
-
-/** Only iOS defines `navigator.standalone`; it is true when the app was opened from the home screen. */
-const isIosHomeScreenApp = () => (navigator as Navigator & { standalone?: boolean }).standalone === true
 
 // 3.89: iOS has no pull to refresh in a home screen app, so this one stands in for it. Everywhere else (Android, any
 // browser tab) the browser has its own, and this renders nothing. Listeners are passive: scrolling is never blocked.
@@ -77,7 +75,7 @@ function PullToRefresh({ onRefresh = () => window.location.reload() }: { onRefre
   return (
     <div
       role="status"
-      className="pointer-events-none fixed top-0 left-1/2 z-50 flex items-center gap-2 rounded-full border border-border bg-background px-3 py-2 text-xs font-medium text-foreground shadow-lg"
+      className="pointer-events-none fixed top-[var(--safe-top)] left-1/2 z-50 flex items-center gap-2 rounded-full border border-border bg-background px-3 py-2 text-xs font-medium text-foreground shadow-lg"
       style={{ transform: `translate(-50%, ${(refreshing ? READY_PX : distance) - 44}px)`, opacity: refreshing ? 1 : Math.min(1, distance / 40) }}
     >
       <svg

@@ -953,6 +953,9 @@ even if the `3.X` task order below does.
 - [x] **3.93 Hold a Pokémon to open its sheet** ✅ **Done 2026-12-29.** Table and grid, on any device with a touchscreen
       (`any-pointer: coarse`), with a finger, pen or mouse: big sprite, Dex + name, owned, and the games. A short tap still
       marks it. Tests: useLongPress, e2e grid. Real phone: **Pending: user runs it.**
+- [x] **3.94 Top margin in the iOS home screen app** ✅ **Done 2026-12-29.** The layout keeps clear of the status bar and home
+      bar (`--safe-top`, `--safe-bottom`), the header gets more air, and the clock area takes its colour. Tests: e2e ui;
+      seen on the iOS 26.4 simulator, light and dark. Real iPhone: **Pending: user runs it.**
 - [ ] **3.77 Hosted deploy pipeline** (2026-11-15). Second workflow/host integration for the hosted edition (Cloudflare Pages or Netlify), `VITE_BASE` for the root path, SPA fallback, env + redirect URLs documented. Needs the user's host account; re-check the host's current terms. Sonnet high.
       Tests: `edition.test.ts` for `VITE_BASE`, bundle grep (community build has no Supabase URL / donate URL, hosted has
       both), e2e smoke on the hosted preview build (served from `/`, deep link to /settings works). Manual: open the
