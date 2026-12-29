@@ -192,8 +192,9 @@ function Sprite({ dataset, entry }: { dataset: PokemonDataset; entry: PokemonEnt
         alt=""
         loading="lazy"
         onError={handleError}
-        onMouseEnter={() => setHoverRect(imgRef.current?.getBoundingClientRect() ?? null)}
-        onMouseLeave={() => setHoverRect(null)}
+        // 3.102: a real mouse only. A phone fakes a mouseenter on a tap or a long press, which left this on top of the sheet.
+        onPointerEnter={(e) => e.pointerType === 'mouse' && setHoverRect(imgRef.current?.getBoundingClientRect() ?? null)}
+        onPointerLeave={() => setHoverRect(null)}
         className="block h-auto w-full object-contain"
         style={{ maxWidth: SPRITE_SIZE }}
       />
@@ -894,9 +895,10 @@ function HomePage() {
               <label className="flex items-center gap-2 text-sm">
                 Tier
                 <select value={tierId} onChange={(e) => changeTier(e.target.value as TierId)} className="btn select">
-                  {(Object.keys(TIER_LABELS) as TierId[]).map((id) => (
+                  {TROPHY_TIER_ORDER.map((id) => (
                     <option key={id} value={id}>
                       {TIER_LABELS[id]}
+                      {tierSets && ` (${tierSets[id].size} Pokémon)`}
                     </option>
                   ))}
                 </select>

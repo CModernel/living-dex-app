@@ -976,6 +976,12 @@ even if the `3.X` task order below does.
       game picker. Tests: useTouchScrollLock, e2e grid; seen on the iOS simulator.
 - [x] **3.101 On a phone the table's game button opens the Pokémon's sheet** ✅ **Done 2026-12-29.** Phones and tablets get the
       sheet, sliding up from the bottom with a bigger picture, instead of the desktop picker. Tests: HomePage, e2e ui.
+- [x] **3.102 No sprite preview on touch** ✅ **Done 2026-12-30.** The table's hover preview opens for a mouse only; on a phone it
+      ended up on top of the sheet after a long press. Tests: HomePage.
+- [x] **3.103 Tier dropdown from smallest to biggest, with its size** ✅ **Done 2026-12-30.** "Final Form (604 Pokémon)" first.
+      Tests: HomePage.
+- [ ] **3.104 Count Pokémon outside the list that can become one in it** (2026-12-30). An Ivysaur counts for Venusaur in Final
+      Form. Analysis and open decisions: `obsidian/Count-Evolvable-Pokemon-Analysis.md`. Opus high, plan mode first.
 - [ ] **3.77 Hosted deploy pipeline** (2026-11-15). Second workflow/host integration for the hosted edition (Cloudflare Pages or Netlify), `VITE_BASE` for the root path, SPA fallback, env + redirect URLs documented. Needs the user's host account; re-check the host's current terms. Sonnet high.
       Tests: `edition.test.ts` for `VITE_BASE`, bundle grep (community build has no Supabase URL / donate URL, hosted has
       both), e2e smoke on the hosted preview build (served from `/`, deep link to /settings works). Manual: open the

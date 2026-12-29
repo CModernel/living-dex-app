@@ -1207,6 +1207,30 @@ test('changing the tier inside the plan asks again, offering to keep the old pla
   expect(storedLists()[0]).toMatchObject({ tier: 'living-form', layoutTier: 'living-form-full' })
 })
 
+test('the tier dropdown goes from the smallest to the biggest collection, with its size (3.103)', async () => {
+  renderWithData()
+  await waitFor(() => expect(screen.getByText('Bulbasaur')).toBeInTheDocument())
+  const labels = within(tierSelect()).getAllByRole('option').map((o) => o.textContent!)
+  expect(labels.map((l) => l.replace(/ \(.*/, ''))).toEqual(['Final Form', 'Final Form Full', 'Living Lite', 'Living Form', 'Living Form Full'])
+  const sizes = labels.map((l) => Number(l.match(/\((\d+) Pokémon\)$/)![1]))
+  expect(sizes).toEqual([...sizes].sort((a, b) => a - b))
+  expect(sizes.at(-1)).toBe(Object.keys(mockDataset.pokemon).length)
+})
+
+test('the sprite preview opens for a mouse, never for a finger (3.102)', async () => {
+  renderWithData()
+  const sprite = (await screen.findByText('Bulbasaur')).closest('tr')!.querySelector('img')!
+  const copies = () => document.querySelectorAll(`img[src="${sprite.getAttribute('src')}"]`).length
+  const before = copies()
+  fireEvent.pointerEnter(sprite, { pointerType: 'touch' })
+  fireEvent.mouseEnter(sprite) // the one a phone fakes after a tap or a long press
+  expect(copies()).toBe(before)
+  fireEvent.pointerEnter(sprite, { pointerType: 'mouse' })
+  expect(copies()).toBe(before + 1)
+  fireEvent.pointerLeave(sprite, { pointerType: 'mouse' })
+  expect(copies()).toBe(before)
+})
+
 test('a tier outside the plan asks first: Cancel, Switch anyway, Copy to a new list (3.19)', async () => {
   renderWithData()
   await waitFor(() => expect(screen.getByText('Bulbasaur')).toBeInTheDocument())
