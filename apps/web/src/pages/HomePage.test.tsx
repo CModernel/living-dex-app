@@ -862,6 +862,30 @@ test('the games button opens a picker with only the accessible games, without to
   expect(ownedCheckbox('Alpha')).not.toBeChecked()
 })
 
+test('a Pokémon that only came from events says so, can be tagged, and still counts as inaccessible (3.96)', async () => {
+  await renderWithAvailabilityColumn(
+    datasetOf([
+      { ...makeEntry('Alpha', '0001', 0), games: { red: 'obtainable' as const, sun: 'event' as const } },
+      { ...makeEntry('Bravo', '0002', 1), games: { sun: 'event' as const, sword: 'event' as const } },
+    ]),
+  )
+  expect(availabilityCell('Alpha').textContent).toBe('1 / 42')
+  expect(availabilityCell('Alpha').querySelector('[title]')).toHaveAttribute('title', 'Red. Event only: Sun')
+  expect(availabilityCell('Bravo').textContent).toBe('0 / 42')
+  expect(availabilityCell('Bravo').querySelector('[title]')).toHaveAttribute('title', 'Event only: Sun, Sword')
+
+  const picker = await openGamePicker('Bravo')
+  fireEvent.click(picker.getByRole('checkbox', { name: 'Sword (event only)' }))
+  await waitFor(() => expect(storedActiveList().ownedGames).toEqual({ bravo: ['sword'] }))
+  expect(ownedCheckbox('Bravo')).toBeChecked()
+  fireEvent.keyDown(document, { key: 'Escape' })
+
+  fireEvent.click(screen.getByText('Filters'))
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Hide inaccessible' }))
+  await waitFor(() => expect(screen.queryByText('Bravo')).not.toBeInTheDocument())
+  expect(screen.getByText('Alpha')).toBeInTheDocument()
+})
+
 test('ticking a game owns the Pokémon; unticking it keeps it owned (rules 2, 3, 5, 6 — 3.7b)', async () => {
   await renderAvailabilityDataset()
 

@@ -4,7 +4,8 @@ import type { PokemonEntry } from './data.js'
 // (`games`, e.g. `{ red: 'obtainable', gold: 'conditional' }`); how each Pokémon is obtained stays
 // in the private living-dex-organizer. Keep GAMES in sync with its scripts/lib/availability.js.
 
-export type AvailabilityCategory = 'obtainable' | 'conditional' | 'unobtainable'
+// `event` (3.96): it only came from a distribution event in that game. Shown apart, never counted as available.
+export type AvailabilityCategory = 'obtainable' | 'conditional' | 'event' | 'unobtainable'
 
 export type Game = { id: string; name: string }
 
@@ -63,12 +64,20 @@ export function hasAvailabilityData(entry: PokemonEntry): boolean {
 /** Category of an entry in one game; a missing game or an unknown value means unobtainable. */
 export function getAvailabilityCategory(entry: PokemonEntry, gameId: string): AvailabilityCategory {
   const category = entry.games?.[gameId]
-  return category === 'obtainable' || category === 'conditional' ? category : 'unobtainable'
+  return category === 'obtainable' || category === 'conditional' || category === 'event' ? category : 'unobtainable'
 }
 
 /** The given games (order kept) in which the entry is obtainable or conditional. */
 export function availableGames(entry: PokemonEntry, gameIds: readonly string[]): string[] {
-  return gameIds.filter((id) => getAvailabilityCategory(entry, id) !== 'unobtainable')
+  return gameIds.filter((id) => {
+    const category = getAvailabilityCategory(entry, id)
+    return category === 'obtainable' || category === 'conditional'
+  })
+}
+
+/** The given games (order kept) where the entry only ever came from a distribution event. */
+export function eventGames(entry: PokemonEntry, gameIds: readonly string[]): string[] {
+  return gameIds.filter((id) => getAvailabilityCategory(entry, id) === 'event')
 }
 
 /** The ids of every game not in `excludedGameIds`, in release order. */

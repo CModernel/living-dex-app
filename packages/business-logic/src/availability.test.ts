@@ -3,6 +3,7 @@ import { strict as assert } from 'node:assert'
 import {
   GAMES,
   availableGames,
+  eventGames,
   getAvailabilityCategory,
   hasAvailabilityData,
   selectedGameIds,
@@ -20,6 +21,14 @@ test('availableGames keeps obtainable/conditional games among the given ones', (
   assert.deepEqual(availableGames(entry, ['red', 'blue', 'gold', 'sword', 'scarlet']), ['red', 'blue'])
   assert.equal(getAvailabilityCategory(entry, 'scarlet'), 'unobtainable')
   assert.deepEqual(availableGames({} as PokemonEntry, ['red']), [])
+})
+
+test('event games are listed apart and never count as available (3.96)', () => {
+  const entry = { games: { red: 'obtainable', sword: 'event', sun: 'event' } } as unknown as PokemonEntry
+  assert.deepEqual(availableGames(entry, ['red', 'sun', 'sword']), ['red'])
+  assert.deepEqual(eventGames(entry, ['red', 'sun', 'sword', 'gold']), ['sun', 'sword'])
+  assert.deepEqual(eventGames(entry, ['red']), [])
+  assert.deepEqual(eventGames({} as PokemonEntry, ['red']), [])
 })
 
 test('selectedGameIds is every game minus the excluded ones, in release order', () => {

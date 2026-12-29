@@ -6,6 +6,7 @@ import {
   evaluateTrophies,
   ownedProgress,
   availableGames,
+  eventGames,
   hasAvailabilityData,
   getAvailabilityCategory,
   getOwnedGames,
@@ -100,6 +101,7 @@ type TableEntry = PokemonEntry & {
   slot: number
   future: boolean
   availableIn: string[] | null
+  eventIn: string[] // selected games where it only came from an event (3.96)
   selectedGameCount: number
 }
 // A header press that moves less than this before release is a click (sort), not a reorder drag.
@@ -117,12 +119,11 @@ const GamePickerContext = createContext<(slug: string, anchor: HTMLElement) => v
 function AvailabilityCell({ entry }: { entry: TableEntry }) {
   const openGamePicker = useContext(GamePickerContext)
   if (entry.availableIn === null) return <span title="No availability data">—</span>
-  const title =
-    entry.availableIn.length === 0
-      ? 'Not obtainable in the selected games'
-      : entry.availableIn
-          .map((id) => `${GAME_NAMES[id] ?? id}${getAvailabilityCategory(entry, id) === 'conditional' ? ' (conditional)' : ''}`)
-          .join(', ')
+  const available = entry.availableIn
+    .map((id) => `${GAME_NAMES[id] ?? id}${getAvailabilityCategory(entry, id) === 'conditional' ? ' (conditional)' : ''}`)
+    .join(', ')
+  const events = entry.eventIn.length > 0 ? `Event only: ${entry.eventIn.map((id) => GAME_NAMES[id] ?? id).join(', ')}` : ''
+  const title = [available, events].filter(Boolean).join('. ') || 'Not obtainable in the selected games'
   return (
     <button
       type="button"
@@ -461,6 +462,7 @@ function HomePage() {
         slot: decided ? (positions.get(entry.slug)?.slot ?? 0) : 0,
         future: !inTier(entry),
         availableIn: hasAvailabilityData(entry) ? availableGames(entry, selectedGameIds) : null,
+        eventIn: eventGames(entry, selectedGameIds),
         selectedGameCount: selectedGameIds.length,
       }))
   }, [dataset, tierId, layoutTier, decided, showFutureSlots, filter, selectedGameIds, positions])
@@ -557,22 +559,32 @@ function HomePage() {
     if (!picker || !dataset) return undefined
     if (viewMode !== 'grid') return entriesBySlug.get(picker.slug)
     const entry = Object.values(dataset.pokemon).find((e) => e.slug === picker.slug)
-    return entry && { ...entry, availableIn: hasAvailabilityData(entry) ? availableGames(entry, selectedGameIds) : null }
+    return (
+      entry && {
+        ...entry,
+        availableIn: hasAvailabilityData(entry) ? availableGames(entry, selectedGameIds) : null,
+        eventIn: eventGames(entry, selectedGameIds),
+      }
+    )
   }, [picker, dataset, viewMode, entriesBySlug, selectedGameIds])
   const pickerOptions = useMemo((): GamePickerOption[] => {
     if (!pickerEntry) return []
     const tagged = getOwnedGames(activeList, pickerEntry.slug)
-    const accessible = new Set(pickerEntry.availableIn ?? [])
-    // Only accessible games are offered, plus any already-tagged game that no longer is (e.g. it
+    const events = new Set(pickerEntry.eventIn)
+    const offered = new Set([...(pickerEntry.availableIn ?? []), ...events])
+    // Only accessible and event-only (3.96) games are offered, plus any already-tagged game that no longer is (e.g. it
     // was deselected in Filters) — tags are a historical record, kept until unticked here.
-    return GAMES.filter((game) => accessible.has(game.id) || tagged.includes(game.id)).map((game) => ({
+    return GAMES.filter((game) => offered.has(game.id) || tagged.includes(game.id)).map((game) => ({
       id: game.id,
       name: game.name,
-      note: !accessible.has(game.id)
+      note: !offered.has(game.id)
         ? 'not in selection'
-        : getAvailabilityCategory(pickerEntry, game.id) === 'conditional'
-          ? 'conditional'
-          : undefined,
+        : events.has(game.id)
+          ? 'event only'
+          : getAvailabilityCategory(pickerEntry, game.id) === 'conditional'
+            ? 'conditional'
+            : undefined,
+      eventOnly: events.has(game.id),
       checked: tagged.includes(game.id),
     }))
   }, [pickerEntry, activeList])

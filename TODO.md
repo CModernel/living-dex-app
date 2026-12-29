@@ -959,6 +959,9 @@ even if the `3.X` task order below does.
 - [x] **3.95 Pokémon sheet: drag to close, right click** ✅ **Done 2026-12-29.** Dragging the sheet down with a finger closes
       it, bigger ✕, right click opens it in the grid on any device, and the grid no longer has the console icon (the
       games of a tagged Pokémon stay and open the sheet). Tests: useLongPress, useDragToDismiss, BoxGrid, e2e grid.
+- [x] **3.96 Event-only games** ✅ **Done 2026-12-29.** Games where a Pokémon only came from a distribution event (cap
+      Pikachu, Mew) show apart in the sheet and the game picker, and can be tagged. They don't count as available.
+      Tests: availability, filter, GameChips, HomePage.
 - [ ] **3.77 Hosted deploy pipeline** (2026-11-15). Second workflow/host integration for the hosted edition (Cloudflare Pages or Netlify), `VITE_BASE` for the root path, SPA fallback, env + redirect URLs documented. Needs the user's host account; re-check the host's current terms. Sonnet high.
       Tests: `edition.test.ts` for `VITE_BASE`, bundle grep (community build has no Supabase URL / donate URL, hosted has
       both), e2e smoke on the hosted preview build (served from `/`, deep link to /settings works). Manual: open the

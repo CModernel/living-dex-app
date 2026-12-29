@@ -30,9 +30,10 @@ export type PokemonEntry = {
   isRegionalForm: boolean
   region: string | null
   sortIndex: number
-  // Availability per game id; a missing game = unobtainable. Read it with availability.ts. Optional:
+  // Availability per game id; a missing game = unobtainable, `event` = it only came
+  // from a distribution event there. Read it with availability.ts. Optional:
   // an entry without it means "no data", not "unobtainable".
-  games?: Record<string, 'obtainable' | 'conditional'>
+  games?: Record<string, 'obtainable' | 'conditional' | 'event'>
 }
 
 export type SpriteVariants = {

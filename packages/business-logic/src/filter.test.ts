@@ -69,6 +69,8 @@ test('hideInaccessible drops entries obtainable in none of the selected games', 
   assert.equal(applyListFilter(alwaysTrue, filter, [])(redOnly), false)
   // Conditional counts as accessible.
   assert.equal(applyListFilter(alwaysTrue, filter, ['gold'])(makeEntry({ games: { gold: 'conditional' } })), true)
+  // An event-only game does not (3.96).
+  assert.equal(applyListFilter(alwaysTrue, filter, ['sword'])(makeEntry({ games: { sword: 'event' } })), false)
   // Off by default.
   assert.equal(applyListFilter(alwaysTrue, DEFAULT_LIST_FILTER, [])(redOnly), true)
 })
