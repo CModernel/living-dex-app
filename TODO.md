@@ -970,7 +970,12 @@ even if the `3.X` task order below does.
 - [x] **3.99 Games by name in the "Obtained from" picker** ✅ **Done 2026-12-29.** One row per generation with full names, in the
       table's picker and the Pokémon's sheet (picture on the left on a wide screen), plus "Clear" and ✕. It opens beside the
       button when it fits neither above nor below, and scrolls only if the window is too short. Filters keep the letter
-      badges. Tests: GameTable, GamePickerPopover, popoverPosition, owned, e2e ui. Phone: **Pending, paused by the user.**
+      badges. Tests: GameTable, GamePickerPopover, popoverPosition, owned, e2e ui. Seen on the iOS simulator.
+- [x] **3.100 The page stays still behind an open dialog on touch** ✅ **Done 2026-12-29.** A finger on the backdrop, or on a
+      dialog that fits, no longer scrolls the page, which also made the sheet ignore the drag to close. All dialogs and the
+      game picker. Tests: useTouchScrollLock, e2e grid; seen on the iOS simulator.
+- [x] **3.101 On a phone the table's game button opens the Pokémon's sheet** ✅ **Done 2026-12-29.** Phones and tablets get the
+      sheet, sliding up from the bottom with a bigger picture, instead of the desktop picker. Tests: HomePage, e2e ui.
 - [ ] **3.77 Hosted deploy pipeline** (2026-11-15). Second workflow/host integration for the hosted edition (Cloudflare Pages or Netlify), `VITE_BASE` for the root path, SPA fallback, env + redirect URLs documented. Needs the user's host account; re-check the host's current terms. Sonnet high.
       Tests: `edition.test.ts` for `VITE_BASE`, bundle grep (community build has no Supabase URL / donate URL, hosted has
       both), e2e smoke on the hosted preview build (served from `/`, deep link to /settings works). Manual: open the

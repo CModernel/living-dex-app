@@ -853,6 +853,21 @@ function storedActiveList() {
   return state.lists[state.activeListId]
 }
 
+test('on a phone the games button opens the sheet with the big Pokémon instead of the small picker (3.101)', async () => {
+  const real = window.matchMedia
+  window.matchMedia = ((query: string) => ({ ...real(query), matches: query.includes('pointer: coarse') })) as typeof window.matchMedia
+  try {
+    await renderAvailabilityDataset()
+    fireEvent.click(gamesButton('Alpha'))
+    const sheet = within(await screen.findByRole('dialog', { name: 'Alpha' }))
+    expect(screen.queryByRole('dialog', { name: /Obtained from/ })).not.toBeInTheDocument()
+    fireEvent.click(sheet.getByRole('checkbox', { name: 'Red' }))
+    expect(sheet.getByRole('button', { name: '✓ Owned' })).toBeInTheDocument()
+  } finally {
+    window.matchMedia = real
+  }
+})
+
 test('the games button opens a picker with only the accessible games, without toggling the row (3.7b)', async () => {
   await renderAvailabilityDataset()
 

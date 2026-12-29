@@ -56,8 +56,15 @@ test('a short slow drag springs back', () => {
   expect(card.style.transform).toBe('')
 })
 
+/** Content taller than the card: only then is there something for the browser to scroll (3.100). */
+function overflow(card: HTMLElement) {
+  card.style.overflowY = 'auto'
+  Object.defineProperty(card, 'scrollHeight', { value: 900 })
+}
+
 test('scrolling the content (up, sideways, or not at its top) is left to the browser', () => {
   const { onClose, card, body } = setup()
+  overflow(card)
   expect(drag(body, [{ y: -5 }, { y: 200 }])).toBe(true)
   expect(drag(body, [{ x: 20, y: 5 }, { y: 200 }])).toBe(true)
   card.scrollTop = 40
@@ -66,7 +73,8 @@ test('scrolling the content (up, sideways, or not at its top) is left to the bro
 })
 
 test('other dialogs do not react to a drag', () => {
-  const { onClose, body } = setup(false)
+  const { onClose, card, body } = setup(false)
+  overflow(card)
   expect(drag(body, [{ y: 5 }, { y: 200 }])).toBe(true)
   expect(onClose).not.toHaveBeenCalled()
 })

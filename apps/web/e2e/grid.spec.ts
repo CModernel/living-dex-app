@@ -204,6 +204,14 @@ test('holding a Pokémon opens its sheet on touch devices only', async ({ page }
     }
     await touch('touchEnd')
   }
+  // 3.100: a finger on the page behind does not scroll it, and the sheet still closes with a drag right after.
+  const pageY = await page.evaluate(() => window.scrollY)
+  await touch('touchStart', { x: 180, y: 90 })
+  for (let y = 80; y >= 10; y -= 10) await touch('touchMove', { x: 180, y })
+  await touch('touchEnd')
+  await page.waitForTimeout(150)
+  expect(await page.evaluate(() => window.scrollY)).toBe(pageY)
+  await expect(sheet).toBeVisible()
   const resting = (await sheet.boundingBox())!.y
   await drag(60)
   await expect.poll(async () => (await sheet.boundingBox())!.y).toBeCloseTo(resting, 0)

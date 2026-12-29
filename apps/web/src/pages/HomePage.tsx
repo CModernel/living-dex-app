@@ -111,6 +111,10 @@ const columnHelper = createColumnHelper<typeof features, TableEntry>()
 
 const GAME_NAMES: Record<string, string> = Object.fromEntries(GAMES.map((game) => [game.id, game.name]))
 
+// 3.101: a phone or tablet gets the Pokémon's sheet (big picture, slides up from the bottom) instead of the small picker
+// beside the button, which is for a mouse.
+const prefersSheet = () => window.matchMedia('(max-width: 639.98px), (pointer: coarse)').matches
+
 // Opens (or, from the same trigger, closes) the 3.7b "obtained from" picker for an entry. Passed
 // through context rather than props so the cells inside the stable `columns` memo and the memoized
 // TableRow can reach it without depending on any state. The value never changes identity.
@@ -539,10 +543,11 @@ function HomePage() {
   const entriesBySlug = useMemo(() => new Map(entries.map((entry) => [entry.slug, entry])), [entries])
 
   // 3.7b "obtained from" picker: which entry it's open for, and the element it's anchored to. No anchor = the Pokémon's
-  // sheet, opened by a long press (3.93) or a right click in the grid (3.95), which has the same games inside.
+  // sheet, opened by a long press (3.93), a right click in the grid (3.95) or the table's game button on a phone (3.101),
+  // which has the same games inside.
   const [picker, setPicker] = useState<{ slug: string; anchor: HTMLElement | null } | null>(null)
   const toggleGamePicker = useCallback(
-    (slug: string, anchor: HTMLElement) => setPicker((prev) => (prev?.anchor === anchor ? null : { slug, anchor })),
+    (slug: string, anchor: HTMLElement) => setPicker((prev) => (prefersSheet() ? { slug, anchor: null } : prev?.anchor === anchor ? null : { slug, anchor })),
     [],
   )
   const closeGamePicker = useCallback(() => setPicker(null), [])

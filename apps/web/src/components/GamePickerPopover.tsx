@@ -2,6 +2,7 @@ import type { PokemonDataset, PokemonEntry } from '@living-dex/business-logic'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useSpriteSource } from '../hooks/useSpriteSource'
+import { useTouchScrollLock } from '../hooks/useTouchScrollLock'
 import { computePopoverPosition } from '../lib/popoverPosition'
 import GameTable, { type GameOption } from './GameTable'
 
@@ -34,6 +35,7 @@ function GamePickerPopover({
   const { src, onError } = useSpriteSource(dataset, entry)
   const picked = options.filter((option) => option.checked).map((option) => option.name)
   const popoverRef = useRef<HTMLDivElement>(null)
+  useTouchScrollLock(popoverRef)
   const [position, setPosition] = useState<{ top: number; left: number; maxHeight: number } | null>(null)
   const focusedForAnchor = useRef<HTMLElement | null>(null)
 

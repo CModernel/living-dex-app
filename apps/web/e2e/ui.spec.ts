@@ -48,13 +48,15 @@ test('trophy case opens over a blurred backdrop, shows tier rows and closes with
   await expect(dialog).toHaveCount(0)
 })
 
-test('the obtained-from button opens a picker of colored game chips and tags a game', async ({ page }) => {
+test('the obtained-from button opens a picker of colored game chips and tags a game', async ({ page }, info) => {
   const button = page.getByRole('button', { name: 'Obtained from games for Mon 1', exact: true })
   // Scroll first and let the (async) scroll event land: the picker closes on scroll, by design.
   await button.scrollIntoViewIfNeeded()
   await page.waitForTimeout(150)
   await button.click()
-  const picker = page.getByRole('dialog', { name: /Obtained from/ })
+  const picker = page.getByRole('dialog', { name: /^(Obtained from — )?Mon 1$/ })
+  // 3.101: on a phone it is the Pokémon's sheet, not the small picker.
+  await expect(picker).toHaveAccessibleName(info.project.name === 'mobile' ? 'Mon 1' : /Obtained from/)
   await expect(picker.getByText('Gen 1')).toBeVisible()
   await picker.getByTitle('Red', { exact: true }).click()
   // Pokémon GO (3.46) sits in its own "Mobile" group after the generations.
@@ -72,8 +74,9 @@ test('the obtained-from button opens a picker of colored game chips and tags a g
 
 // 3.99
 test('the game picker shows every game without scrolling, and scrolls only in a window too short for it', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'a phone opens the sheet instead (3.101)')
   const button = page.getByRole('button', { name: 'Obtained from games for Mon 1', exact: true })
-  const picker = page.getByRole('dialog', { name: /Obtained from/ })
+  const picker = page.getByRole('dialog', { name: /^(Obtained from — )?Mon 1$/ })
   const table = picker.getByRole('group').first().locator('xpath=../..')
   const hidden = () => table.evaluate((el) => el.scrollHeight - el.clientHeight)
   const open = async () => {
@@ -85,7 +88,6 @@ test('the game picker shows every game without scrolling, and scrolls only in a 
   await open()
   expect(await hidden()).toBeLessThanOrEqual(0)
   await page.keyboard.press('Escape')
-  if (info.project.name !== 'desktop') return
   await page.setViewportSize({ width: 1000, height: 200 })
   await open()
   expect(await hidden()).toBeGreaterThan(0)
@@ -198,7 +200,7 @@ test('with every column on, the Owned cell keeps its checkbox and game button on
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
   // 3.97: tagged games never spill out of the cell.
   await button.click()
-  const picker = page.getByRole('dialog', { name: /Obtained from/ })
+  const picker = page.getByRole('dialog', { name: /^(Obtained from — )?Mon 1$/ })
   for (const game of ['Red', 'Gold', 'Scarlet']) await picker.getByTitle(game, { exact: true }).click()
   await page.keyboard.press('Escape')
   const cell = (await page.locator('td').filter({ has: button }).boundingBox())!

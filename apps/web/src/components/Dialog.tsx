@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { useDragToDismiss } from '../hooks/useDragToDismiss'
+import { useTouchScrollLock } from '../hooks/useTouchScrollLock'
 
 // Shared modal: blurred backdrop, rounded card, fade/scale-in (see index.css; reduced-motion safe).
 // Closes on Escape and on a backdrop click. Focus moves into the dialog on open unless a child
@@ -18,10 +19,12 @@ function Dialog({
   className?: string
   sheet?: boolean
 }) {
+  const backdropRef = useRef<HTMLDivElement>(null)
   const cardRef = useRef<HTMLDivElement>(null)
   const onCloseRef = useRef(onClose)
   onCloseRef.current = onClose
   useDragToDismiss(cardRef, sheet, onClose)
+  useTouchScrollLock(backdropRef)
 
   useEffect(() => {
     const card = cardRef.current
@@ -35,6 +38,7 @@ function Dialog({
 
   return (
     <div
+      ref={backdropRef}
       className={`dialog-backdrop fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm ${sheet ? 'max-sm:items-end max-sm:p-0' : ''}`}
       onClick={onClose}
     >
@@ -45,8 +49,8 @@ function Dialog({
         aria-modal="true"
         aria-label={label}
         onClick={(e) => e.stopPropagation()}
-        className={`dialog-card max-h-[85vh] max-w-full overflow-y-auto rounded-2xl border border-border bg-background p-5 shadow-2xl outline-none ${className} ${
-          sheet ? 'overscroll-contain max-sm:w-full max-sm:rounded-b-none max-sm:pb-[max(1.25rem,env(safe-area-inset-bottom))]' : ''
+        className={`dialog-card max-h-[85vh] max-w-full overflow-y-auto overscroll-contain rounded-2xl border border-border bg-background p-5 shadow-2xl outline-none ${className} ${
+          sheet ? 'dialog-sheet max-sm:w-full max-sm:rounded-b-none max-sm:pb-[max(1.25rem,env(safe-area-inset-bottom))]' : ''
         }`}
       >
         {children}

@@ -5,8 +5,8 @@ import Dialog from './Dialog'
 import GameTable, { type GameOption } from './GameTable'
 
 // 3.93: opened by holding a Pokémon, or with a right click in the grid (see useLongPress): big sprite, Dex number and
-// name, owned, and the games it came from. In the grid it is the only place to pick them (3.95); a table row also has its
-// game button. In a portal so it covers the table's hover preview, which is one too.
+// name, owned, and the games it came from. In the grid it is the only place to pick them (3.95); a table row's game
+// button opens it too on a phone or tablet (3.101). In a portal so it covers the table's hover preview, which is one too.
 function PokemonSheet({
   dataset,
   entry,
@@ -49,7 +49,7 @@ function PokemonSheet({
         <div className="flex flex-col gap-4 md:flex-row md:gap-6">
           <div className="flex flex-col gap-4 md:w-48 md:shrink-0 md:justify-center">
             <div className="flex flex-col items-center gap-2 text-center">
-              {src && <img src={src} onError={onError} alt="" className="h-44 w-44 object-contain" />}
+              {src && <img src={src} onError={onError} alt="" className="h-44 w-44 object-contain max-sm:h-56 max-sm:w-56" />}
               <h3 className="px-8 text-lg font-semibold md:px-0">
                 <span className="font-normal text-muted">#{entry.dex}</span> {entry.name}
               </h3>
