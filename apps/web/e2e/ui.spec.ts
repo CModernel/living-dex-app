@@ -63,9 +63,9 @@ test('the obtained-from button opens a picker of colored game chips and tags a g
   await page.waitForTimeout(150)
   await page.screenshot({ path: 'e2e/results/game-picker.png' })
   await page.keyboard.press('Escape')
-  // 3.97: the button shows the games: both badges, or one with the total on its corner where the column is narrow.
+  // 3.97: the button shows the games: both badges, or one and "+1" where the column is narrow (3.98).
   await expect(button.getByText('R', { exact: true })).toBeVisible()
-  await expect(button.getByText('GO', { exact: true }).or(button.getByTestId('game-total')).filter({ visible: true })).toHaveCount(1)
+  await expect(button.getByText('GO', { exact: true }).or(button.getByText('+1', { exact: true })).filter({ visible: true })).toHaveCount(1)
   await page.screenshot({ path: 'e2e/results/game-tags.png' })
   await expect(page.getByRole('checkbox', { name: 'Mark Mon 1 as owned' })).toBeChecked()
 })

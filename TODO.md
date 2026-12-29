@@ -965,6 +965,8 @@ even if the `3.X` task order below does.
 - [x] **3.97 Lighter games button in the table** ✅ **Done 2026-12-29.** No box and no arrow: the loose console icon when no
       game is tagged, else the games' own badges (two and "+N"; in a narrow column one, with the total on its corner).
       Tests: GameTags, HomePage, e2e ui.
+- [x] **3.98 "+N" beside the game badge** ✅ **Done 2026-12-29.** In a narrow Owned column (phone) the total on the badge's
+      corner is now a "+1" beside it, and the column is never narrower than 90px so it fits. Tests: GameTags, columnWeights, e2e ui.
 - [ ] **3.77 Hosted deploy pipeline** (2026-11-15). Second workflow/host integration for the hosted edition (Cloudflare Pages or Netlify), `VITE_BASE` for the root path, SPA fallback, env + redirect URLs documented. Needs the user's host account; re-check the host's current terms. Sonnet high.
       Tests: `edition.test.ts` for `VITE_BASE`, bundle grep (community build has no Supabase URL / donate URL, hosted has
       both), e2e smoke on the hosted preview build (served from `/`, deep link to /settings works). Manual: open the

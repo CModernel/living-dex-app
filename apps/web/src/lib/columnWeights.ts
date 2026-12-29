@@ -10,7 +10,7 @@ export const MIN_COLUMN_PX = 24
 export const COLUMN_MIN_PX: Record<string, number> = {
   sprite: 48,
   dex: 60,
-  owned: 84,
+  owned: 90,
 }
 
 export function getColumnMinPx(columnId: string): number {

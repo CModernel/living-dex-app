@@ -322,7 +322,7 @@ const TableRow = memo(function TableRow({
                 />
                 {/* Owned + which game(s) it came from (3.7b) — the row click above is "owned, no game". */}
                 {/* Fixed width, so the checkboxes line up whatever the button shows. */}
-                <span className="flex w-9 shrink-0 @min-[6.5rem]:w-21">
+                <span className="flex w-12.5 shrink-0 @min-[6.5rem]:w-21">
                   <button
                     type="button"
                     aria-label={`Obtained from games for ${row.original.name}`}
