@@ -1,7 +1,7 @@
 import { BOX_SIZE, GAMES, type PokemonDataset, type PokemonEntry } from '@living-dex/business-logic'
 import { memo, useMemo } from 'react'
 import { useSpriteSource } from '../hooks/useSpriteSource'
-import { badgeTextColor, gameCode, gameStyle } from '../lib/gameColors'
+import GameBadge from './GameBadge'
 
 // 3.18 grid view: HOME-style boxes, 6 columns × 5 rows, numbered by the list's box plan so each card matches a real
 // box 1:1. Every box keeps its 30 positions: slots of a bigger planned tier are dashed with a darkened black-and-white
@@ -27,14 +27,7 @@ function GameBadges({ entry, games, onOpen }: { entry: PokemonEntry; games: read
       className="absolute inset-x-0 bottom-0 flex h-5 cursor-pointer items-center justify-center gap-px rounded-b-lg hover:bg-brand/15 focus-visible:outline-2 focus-visible:outline-brand pointer-coarse:h-6"
     >
       {games.slice(0, MAX_BADGES).map((id) => (
-        <span
-          key={id}
-          aria-hidden="true"
-          className="flex h-4 min-w-4 items-center justify-center rounded-full px-0.5 text-[9px] leading-none font-bold"
-          style={{ backgroundColor: gameStyle(id).color, color: badgeTextColor(gameStyle(id).color) }}
-        >
-          {gameCode(id)}
-        </span>
+        <GameBadge key={id} gameId={id} className="flex h-4 min-w-4 px-0.5 text-[9px]" />
       ))}
       {games.length > MAX_BADGES && <span aria-hidden="true" className="text-[9px] leading-none font-semibold">+{games.length - MAX_BADGES}</span>}
     </button>

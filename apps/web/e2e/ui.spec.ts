@@ -63,7 +63,10 @@ test('the obtained-from button opens a picker of colored game chips and tags a g
   await page.waitForTimeout(150)
   await page.screenshot({ path: 'e2e/results/game-picker.png' })
   await page.keyboard.press('Escape')
-  await expect(button).toContainText('2')
+  // 3.97: the button shows the games: both badges, or one with the total on its corner where the column is narrow.
+  await expect(button.getByText('R', { exact: true })).toBeVisible()
+  await expect(button.getByText('GO', { exact: true }).or(button.getByTestId('game-total')).filter({ visible: true })).toHaveCount(1)
+  await page.screenshot({ path: 'e2e/results/game-tags.png' })
   await expect(page.getByRole('checkbox', { name: 'Mark Mon 1 as owned' })).toBeChecked()
 })
 
@@ -169,6 +172,14 @@ test('with every column on, the Owned cell keeps its checkbox and game button on
   expect(buttonBox.x + buttonBox.width).toBeLessThanOrEqual(width)
   await page.getByRole('checkbox', { name: 'Mark Mon 1 as owned' }).check()
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
+  // 3.97: tagged games never spill out of the cell.
+  await button.click()
+  const picker = page.getByRole('dialog', { name: /Obtained from/ })
+  for (const game of ['Red', 'Gold', 'Scarlet']) await picker.getByTitle(game, { exact: true }).click()
+  await page.keyboard.press('Escape')
+  const cell = (await page.locator('td').filter({ has: button }).boundingBox())!
+  const tagged = (await button.boundingBox())!
+  expect(tagged.x + tagged.width).toBeLessThanOrEqual(cell.x + cell.width)
   if (width < 640) await expect(page.getByRole('note')).toHaveText(/Too many columns/)
   await page.screenshot({ path: `e2e/results/all-columns-${width}.png` })
 })

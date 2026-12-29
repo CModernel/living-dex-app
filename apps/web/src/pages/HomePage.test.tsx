@@ -893,7 +893,7 @@ test('ticking a game owns the Pokémon; unticking it keeps it owned (rules 2, 3,
   fireEvent.click(picker.getByRole('checkbox', { name: 'Red' }))
   await waitFor(() => expect(ownedCheckbox('Alpha')).toBeChecked())
   expect(picker.getByRole('checkbox', { name: 'Red' })).toBeChecked()
-  expect(gamesButton('Alpha').textContent).toBe('1')
+  expect(gamesButton('Alpha').textContent).toBe('R')
   await waitFor(() => expect(storedActiveList().ownedGames).toEqual({ alpha: ['red'] }))
 
   fireEvent.click(picker.getByRole('checkbox', { name: 'Red' }))
@@ -957,7 +957,7 @@ test('a tag on a game later deselected in Filters is kept and shown as "not in s
 
   const picker = await openGamePicker('Alpha')
   fireEvent.click(picker.getByRole('checkbox', { name: 'Red' }))
-  await waitFor(() => expect(gamesButton('Alpha').textContent).toBe('1'))
+  await waitFor(() => expect(gamesButton('Alpha').textContent).toBe('R'))
   fireEvent.keyDown(document, { key: 'Escape' })
 
   fireEvent.click(screen.getByText('Filters'))

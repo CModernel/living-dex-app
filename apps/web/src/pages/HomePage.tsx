@@ -51,7 +51,7 @@ import { createPortal } from 'react-dom'
 import BoxGrid from '../components/BoxGrid'
 import ColumnVisibilityMenu from '../components/ColumnVisibilityMenu'
 import FilterMenu from '../components/FilterMenu'
-import GameIcon from '../components/GameIcon'
+import GameTags from '../components/GameTags'
 import PokemonSheet from '../components/PokemonSheet'
 import GamePickerPopover, { type GamePickerOption } from '../components/GamePickerPopover'
 import ListsSidebar from '../components/ListsSidebar'
@@ -309,43 +309,40 @@ const TableRow = memo(function TableRow({
       {row.getVisibleCells().map((cell) =>
         cell.column.id === 'owned' ? (
           <td key={cell.id} className="overflow-hidden p-2.5">
-            <div className="flex items-center justify-center gap-1.5">
-              <input
-                type="checkbox"
-                checked={owned}
-                title={future ? 'Outside your tier: you can own it, but it does not count in this tier' : undefined}
-                onChange={() => onToggle(row.original.slug)}
-                onClick={(e) => e.stopPropagation()}
-                aria-label={`Mark ${row.original.name} as owned`}
-                className="cursor-pointer"
-              />
-              {/* Owned + which game(s) it came from (3.7b) — the row click above is "owned, no game". */}
-              <button
-                type="button"
-                aria-label={`Obtained from games for ${row.original.name}`}
-                aria-haspopup="dialog"
-                aria-expanded={pickerOpen}
-                title={
-                  ownedGames.length > 0
-                    ? `Obtained from: ${ownedGames.map((id) => GAME_NAMES[id] ?? id).join(', ')}`
-                    : 'Pick the game(s) it was obtained from'
-                }
-                onClick={(e) => {
-                  e.stopPropagation()
-                  openGamePicker(row.original.slug, e.currentTarget)
-                }}
-                className={`flex min-h-8 cursor-pointer items-center gap-1 rounded-lg border px-1.5 py-0.5 text-xs font-medium shadow-sm transition hover:brightness-95 active:translate-y-px active:shadow-none ${
-                  ownedGames.length > 0
-                    ? 'border-brand bg-brand/10 text-brand'
-                    : 'border-border bg-background text-muted hover:border-foreground/30'
-                }`}
-              >
-                <GameIcon active={ownedGames.length > 0} />
-                {ownedGames.length > 0 && <span>{ownedGames.length}</span>}
-                <svg viewBox="0 0 10 6" width="8" height="5" aria-hidden="true" className="hidden sm:block" fill="none" stroke="currentColor" strokeWidth="1.6">
-                  <path d="M1 1l4 4 4-4" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </button>
+            <div className="@container">
+              <div className="flex items-center justify-center gap-1.5">
+                <input
+                  type="checkbox"
+                  checked={owned}
+                  title={future ? 'Outside your tier: you can own it, but it does not count in this tier' : undefined}
+                  onChange={() => onToggle(row.original.slug)}
+                  onClick={(e) => e.stopPropagation()}
+                  aria-label={`Mark ${row.original.name} as owned`}
+                  className="cursor-pointer"
+                />
+                {/* Owned + which game(s) it came from (3.7b) — the row click above is "owned, no game". */}
+                {/* Fixed width, so the checkboxes line up whatever the button shows. */}
+                <span className="flex w-9 shrink-0 @min-[6.5rem]:w-21">
+                  <button
+                    type="button"
+                    aria-label={`Obtained from games for ${row.original.name}`}
+                    aria-haspopup="dialog"
+                    aria-expanded={pickerOpen}
+                    title={
+                      ownedGames.length > 0
+                        ? `Obtained from: ${ownedGames.map((id) => GAME_NAMES[id] ?? id).join(', ')}`
+                        : 'Pick the game(s) it was obtained from'
+                    }
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      openGamePicker(row.original.slug, e.currentTarget)
+                    }}
+                    className="flex h-8 min-w-8 cursor-pointer items-center justify-center rounded-lg transition hover:scale-105 hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand active:scale-95 pointer-coarse:h-10"
+                  >
+                    <GameTags games={ownedGames} />
+                  </button>
+                </span>
+              </div>
             </div>
           </td>
         ) : cell.column.id === 'position' ? (

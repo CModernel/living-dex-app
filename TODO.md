@@ -962,6 +962,9 @@ even if the `3.X` task order below does.
 - [x] **3.96 Event-only games** ✅ **Done 2026-12-29.** Games where a Pokémon only came from a distribution event (cap
       Pikachu, Mew) show apart in the sheet and the game picker, and can be tagged. They don't count as available.
       Tests: availability, filter, GameChips, HomePage.
+- [x] **3.97 Lighter games button in the table** ✅ **Done 2026-12-29.** No box and no arrow: the loose console icon when no
+      game is tagged, else the games' own badges (two and "+N"; in a narrow column one, with the total on its corner).
+      Tests: GameTags, HomePage, e2e ui.
 - [ ] **3.77 Hosted deploy pipeline** (2026-11-15). Second workflow/host integration for the hosted edition (Cloudflare Pages or Netlify), `VITE_BASE` for the root path, SPA fallback, env + redirect URLs documented. Needs the user's host account; re-check the host's current terms. Sonnet high.
       Tests: `edition.test.ts` for `VITE_BASE`, bundle grep (community build has no Supabase URL / donate URL, hosted has
       both), e2e smoke on the hosted preview build (served from `/`, deep link to /settings works). Manual: open the
