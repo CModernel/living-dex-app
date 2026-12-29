@@ -25,6 +25,8 @@ export type ListSettings = {
   showFutureSlots?: boolean;
   // 3.70: show every sprite as its shiny version.
   showShiny?: boolean;
+  // 3.104: count a Pokémon you can evolve or breed into one of the list as an alternative to it, and show its family.
+  countFamily?: boolean;
   // Games deselected in the Filters menu (ids from availability.ts GAMES), stored as the deselected set so every
   // game, including ones added later, is selected by default.
   excludedGameIds?: string[];
@@ -117,6 +119,7 @@ export const DEFAULT_LIST_SETTINGS: ResolvedListSettings = {
   viewMode: 'table',
   showFutureSlots: false,
   showShiny: false,
+  countFamily: false,
   excludedGameIds: [],
   grid: { showFutureSlots: true, filter: DEFAULT_LIST_FILTER },
 };

@@ -4,6 +4,36 @@ import { useSpriteSource } from '../hooks/useSpriteSource'
 import Dialog from './Dialog'
 import GameTable, { type GameOption } from './GameTable'
 
+export type SheetFamily = {
+  /** Name of the owned relative this one can be got from, when it is not owned. */
+  via?: string
+  members: { entry: PokemonEntry; owned: boolean; covered: boolean }[]
+  onToggle: (slug: string) => void
+}
+
+function FamilyMember({ dataset, entry, owned, covered, onToggle }: SheetFamily['members'][number] & { dataset: PokemonDataset; onToggle: (slug: string) => void }) {
+  const { src, onError } = useSpriteSource(dataset, entry)
+  const look = owned ? 'border-brand bg-brand/15' : covered ? 'border-amber-500 bg-amber-400/15' : 'border-border hover:border-foreground/30'
+  return (
+    <button
+      type="button"
+      aria-pressed={owned}
+      aria-label={`Mark ${entry.name} as owned`}
+      title={entry.name}
+      onClick={() => onToggle(entry.slug)}
+      className={`relative flex min-w-0 cursor-pointer flex-col items-center rounded-lg border p-1 text-center text-[11px] leading-tight transition active:translate-y-px ${look}`}
+    >
+      {src && <img src={src} onError={onError} alt="" loading="lazy" className="h-12 w-12 object-contain" />}
+      <span className="line-clamp-2 w-full break-words">{entry.name}</span>
+      {(owned || covered) && (
+        <span aria-hidden="true" className={`absolute top-0.5 right-1 text-xs leading-none ${owned ? 'text-brand' : 'text-amber-600 dark:text-amber-400'}`}>
+          ✓
+        </span>
+      )}
+    </button>
+  )
+}
+
 // 3.93: opened by holding a Pokémon, or with a right click in the grid (see useLongPress): big sprite, Dex number and
 // name, owned, and the games it came from. In the grid it is the only place to pick them (3.95); a table row's game
 // button opens it too on a phone or tablet (3.101). In a portal so it covers the table's hover preview, which is one too.
@@ -13,6 +43,7 @@ function PokemonSheet({
   owned,
   options,
   emptyMessage,
+  family,
   onToggleOwned,
   onToggleGame,
   onClearGames,
@@ -23,6 +54,8 @@ function PokemonSheet({
   owned: boolean
   options: GameOption[]
   emptyMessage: string
+  /** Only with "Count evolution family" on (3.104): in the grid this is the only place to own a relative without a slot. */
+  family?: SheetFamily
   onToggleOwned: () => void
   onToggleGame: (gameId: string) => void
   onClearGames: () => void
@@ -57,8 +90,23 @@ function PokemonSheet({
             <button type="button" aria-pressed={owned} onClick={onToggleOwned} className={`btn h-11 w-full ${owned ? 'btn-primary' : ''}`}>
               {owned ? '✓ Owned' : 'Mark as owned'}
             </button>
+            {family?.via && (
+              <p className="-mt-2 rounded-lg border border-amber-500 bg-amber-400/15 px-3 py-1.5 text-center text-sm">✓ Counts via {family.via}</p>
+            )}
           </div>
-          <section aria-label="Obtained from" className="min-w-0 md:flex-1">
+          <div className="flex min-w-0 flex-col gap-4 md:flex-1">
+          {family && family.members.length > 0 && (
+            <section aria-label="Family">
+              <h4 className="mb-2 text-xs font-semibold tracking-wide text-muted uppercase">Family</h4>
+              {/* A long one (Alcremie has 63) scrolls on its own, so the games stay close. */}
+              <div className="grid max-h-52 grid-cols-[repeat(auto-fill,minmax(4.75rem,1fr))] gap-1.5 overflow-y-auto overscroll-contain md:pr-10">
+                {family.members.map((member) => (
+                  <FamilyMember key={member.entry.slug} dataset={dataset} {...member} onToggle={family.onToggle} />
+                ))}
+              </div>
+            </section>
+          )}
+          <section aria-label="Obtained from">
             <div className="flex items-center gap-2 md:pr-10">
               <h4 className="text-xs font-semibold tracking-wide text-muted uppercase">Obtained from</h4>
               {picked.length > 0 && (
@@ -78,6 +126,7 @@ function PokemonSheet({
               </>
             )}
           </section>
+          </div>
         </div>
       </div>
     </Dialog>,

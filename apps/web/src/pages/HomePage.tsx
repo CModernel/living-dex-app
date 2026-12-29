@@ -10,9 +10,15 @@ import {
   hasAvailabilityData,
   getAvailabilityCategory,
   getOwnedGames,
+  countsForFamily,
   coversTier,
+  familyCoverage,
+  familyIndex,
+  familyMembers,
+  hasFamilyData,
   layoutBoxes,
   layoutPositions,
+  ownedFamilyForms,
   ownedOutsideTier,
   planState,
   validTargets,
@@ -96,11 +102,13 @@ const features = tableFeatures({
 // (3.8d) where the entry is obtainable or conditional — null when the dataset has no availability
 // data for it — and `selectedGameCount` the denominator shown next to it.
 // `box`/`slot` are 0 while the box plan is undecided (3.19b: shown as a lock). `future` rows belong to a bigger
-// planned tier: greyed until owned (3.88), never counted in the tier, shown only with "Show future slots".
+// planned tier: greyed until owned (3.88), never counted in the tier, shown only with "Show future slots". They are also
+// the relatives shown by "Count evolution family" (3.104, `relative`); outside the plan those have no box (null).
 type TableEntry = PokemonEntry & {
-  box: number
-  slot: number
+  box: number | null
+  slot: number | null
   future: boolean
+  relative: boolean
   availableIn: string[] | null
   eventIn: string[] // selected games where it only came from an event (3.96)
   selectedGameCount: number
@@ -262,6 +270,11 @@ function isInaccessible(entry: TableEntry): boolean {
 // row list was recreated on every render. The "owned" cell is rendered directly here (using the
 // owned/onToggle props) rather than through the column's own cell definition + flexRender,
 // specifically so the column definitions never need to depend on ownedIds/toggleOwned either.
+function boxCell(value: number | null) {
+  if (value === null) return <span title="Not in your boxes">—</span>
+  return value || <Locked />
+}
+
 // 3.19b: Box/Slot stay hidden until the list's box plan is decided (plan a bigger goal or "Not now").
 function Locked() {
   return (
@@ -276,6 +289,7 @@ const TableRow = memo(function TableRow({
   position,
   owned,
   ownedGames,
+  via,
   pickerOpen,
   onToggle,
 }: {
@@ -287,6 +301,8 @@ const TableRow = memo(function TableRow({
   // 3.7b: games this entry is tagged as obtained from. Same array identity until this entry's tags
   // change (see owned.ts), so tagging one row doesn't re-render the others.
   ownedGames: readonly string[]
+  // 3.104: name of the owned relative it can be got from, when it is not owned itself.
+  via: string | undefined
   // Whether the game picker is currently open from this row's button (for aria-expanded).
   pickerOpen: boolean
   onToggle: (slug: string) => void
@@ -309,7 +325,7 @@ const TableRow = memo(function TableRow({
       className={
         future && !owned
           ? 'row-fade cursor-pointer border-b border-border bg-border/10 text-muted opacity-40 last:border-b-0 hover:opacity-70 [&_img]:brightness-[.35] [&_img]:grayscale'
-          : `cursor-pointer border-b border-border last:border-b-0 ${owned ? 'bg-brand/15' : 'hover:bg-border/20'} ${isInaccessible(row.original) ? 'text-muted [&_img]:grayscale' : ''}`
+          : `cursor-pointer border-b border-border last:border-b-0 ${owned ? 'bg-brand/15' : via ? 'bg-amber-400/15' : 'hover:bg-border/20'} ${isInaccessible(row.original) ? 'text-muted [&_img]:grayscale' : ''}`
       }
     >
       {row.getVisibleCells().map((cell) =>
@@ -320,11 +336,19 @@ const TableRow = memo(function TableRow({
                 <input
                   type="checkbox"
                   checked={owned}
-                  title={future ? 'Outside your tier: you can own it, but it does not count in this tier' : undefined}
+                  title={
+                    via
+                      ? `Counts via ${via}, but you don't own it`
+                      : row.original.relative
+                        ? 'Outside your tier: owning it counts for its family'
+                        : future
+                          ? 'Outside your tier: you can own it, but it does not count in this tier'
+                          : undefined
+                  }
                   onChange={() => onToggle(row.original.slug)}
                   onClick={(e) => e.stopPropagation()}
                   aria-label={`Mark ${row.original.name} as owned`}
-                  className="cursor-pointer"
+                  className={`cursor-pointer ${via ? 'family-tick' : ''}`}
                 />
                 {/* Owned + which game(s) it came from (3.7b) — the row click above is "owned, no game". */}
                 {/* Fixed width, so the checkboxes line up whatever the button shows. */}
@@ -362,6 +386,7 @@ const TableRow = memo(function TableRow({
                 actually applies — a plain inline `span` doesn't respect it. Harmless for non-text
                 cells (Sprite's image, Types' row of badges): `overflow-hidden` alone clips those. */}
             <span className="block truncate">{flexRender(cell.column.columnDef.cell, cell.getContext())}</span>
+            {via && cell.column.id === 'name' && <span className="block truncate text-xs text-amber-700 dark:text-amber-400">via {via}</span>}
           </td>
         ),
       )}
@@ -448,27 +473,40 @@ function HomePage() {
     () => (dataset ? layoutPositions(Object.values(dataset.pokemon), TIERS[layoutTier].predicate) : new Map()),
     [dataset, layoutTier],
   )
+  const ownedIds = useMemo(() => new Set(activeList?.ownedIds ?? []), [activeList])
+  // 3.104 "Count evolution family": what each Pokémon can stand for in this tier, and which slots that covers now.
+  const canCountFamily = !!dataset && hasFamilyData(dataset)
+  const countFamily = canCountFamily && listSettings.countFamily
+  const family = useMemo(() => (countFamily && dataset && tierSets ? familyIndex(dataset, tierSets[tierId]) : null), [countFamily, dataset, tierSets, tierId])
+  const coverage = useMemo(() => (family ? familyCoverage(family, ownedIds) : undefined), [family, ownedIds])
+  const viaName = (slug: string) => {
+    const via = coverage?.get(slug)
+    return via && family?.entries.get(via)?.name
+  }
+  // As text, so ticking any other row doesn't rebuild `entries` (and re-render every row).
+  const ownedForms = family ? ownedFamilyForms(family, ownedIds).sort().join(' ') : ''
   const entries = useMemo(() => {
     if (!dataset) return []
     const inTier = TIERS[tierId].predicate
+    const forms = new Set(ownedForms.split(' '))
+    const isRelative = (e: PokemonEntry) => !!family && (family.rows.has(e.slug) || forms.has(e.slug))
     // Future rows: in the planned tier, not in the working one. Only when asked for, with the same filters.
-    const base =
-      decided && showFutureSlots && layoutTier !== tierId
-        ? (e: PokemonEntry) => inTier(e) || TIERS[layoutTier].predicate(e)
-        : inTier
+    const showFuture = decided && showFutureSlots && layoutTier !== tierId
+    const base = (e: PokemonEntry) => inTier(e) || (showFuture && TIERS[layoutTier].predicate(e)) || isRelative(e)
     return Object.values(dataset.pokemon)
       .filter(applyListFilter(base, filter, selectedGameIds))
       .sort((a, b) => a.sortIndex - b.sortIndex)
       .map((entry) => ({
         ...entry,
-        box: decided ? (positions.get(entry.slug)?.box ?? 0) : 0,
-        slot: decided ? (positions.get(entry.slug)?.slot ?? 0) : 0,
+        box: decided ? (positions.get(entry.slug)?.box ?? null) : 0,
+        slot: decided ? (positions.get(entry.slug)?.slot ?? null) : 0,
         future: !inTier(entry),
+        relative: isRelative(entry),
         availableIn: hasAvailabilityData(entry) ? availableGames(entry, selectedGameIds) : null,
         eventIn: eventGames(entry, selectedGameIds),
         selectedGameCount: selectedGameIds.length,
       }))
-  }, [dataset, tierId, layoutTier, decided, showFutureSlots, filter, selectedGameIds, positions])
+  }, [dataset, tierId, layoutTier, decided, showFutureSlots, filter, selectedGameIds, positions, family, ownedForms])
 
   // Tier/plan changes only ever write `tier`/`layoutTier` (updateList / cloneList): owned data is never touched.
   function switchTier(next: TierId, keepPlan: TierId | null) {
@@ -490,7 +528,15 @@ function HomePage() {
   const setPlan = (target: TierId) => activeList && updateList(activeList.id, { tier: tierId, layoutTier: target })
   const keepFor = previousPlan && previousPlan.listId === activeList?.id ? previousPlan.tier : undefined
   const ownedInTier = tierSets && activeList ? activeList.ownedIds.length - ownedOutsideTier(tierSets, tierId, activeList.ownedIds) : 0
-  const ownedOutside = tierSets && activeList ? ownedOutsideTier(tierSets, tierId, activeList.ownedIds) : 0
+  // The ones that count through their family are already in the progress bar.
+  const ownedOutside =
+    tierSets && activeList
+      ? ownedOutsideTier(
+          tierSets,
+          tierId,
+          family && coverage ? activeList.ownedIds.filter((slug) => !countsForFamily(family, coverage, slug)) : activeList.ownedIds,
+        )
+      : 0
   const tierComplete = !!tierSets && tierSets[tierId].size > 0 && ownedInTier === tierSets[tierId].size
   // Advancing inside the plan keeps it: the only tier change that doesn't reset the plan (nothing moves).
   const advanceTargets =
@@ -514,7 +560,6 @@ function HomePage() {
   // 3.55: only the table has this option (it adds/removes rows); the grid always shows reserved slots.
   const toggleFutureSlots = () => updateSettings((current) => ({ showFutureSlots: !current.showFutureSlots }))
   const activeFilter = viewMode === 'grid' ? gridFilter : tableFilter
-  const ownedIds = useMemo(() => new Set(activeList?.ownedIds ?? []), [activeList])
   const progress = useMemo(
     () =>
       ownedProgress(
@@ -522,8 +567,9 @@ function HomePage() {
           ? Object.values(dataset.pokemon).filter((e) => visibleInTier.has(e.slug))
           : entries.filter((e) => !e.future),
         ownedIds,
+        coverage,
       ),
-    [viewMode, dataset, visibleInTier, entries, ownedIds],
+    [viewMode, dataset, visibleInTier, entries, ownedIds, coverage],
   )
   // Trophies use the FULL entry set of every tier (smallest first = lowest rank), never the
   // filtered `entries`, so display filters and the tier dropdown can't move a medal.
@@ -627,8 +673,8 @@ function HomePage() {
           ),
         }),
         columnHelper.accessor('dex', { header: 'Dex', sortFn: sortFn_alphanumeric }),
-        columnHelper.accessor('box', { header: 'Box', enableSorting: false, cell: (info) => info.getValue() || <Locked /> }),
-        columnHelper.accessor('slot', { header: 'Slot', enableSorting: false, cell: (info) => info.getValue() || <Locked /> }),
+        columnHelper.accessor('box', { header: 'Box', enableSorting: false, cell: (info) => boxCell(info.getValue()) }),
+        columnHelper.accessor('slot', { header: 'Slot', enableSorting: false, cell: (info) => boxCell(info.getValue()) }),
         // Place in the displayed list (see TableRow's `position`); the cell is rendered there, so
         // this definition only supplies the header and the visibility-menu entry.
         columnHelper.display({ id: 'position', header: '#', cell: () => null }),
@@ -924,6 +970,19 @@ function HomePage() {
                   Show future slots
                 </label>
               )}
+              {canCountFamily && (
+                <label
+                  title="Counts a Pokémon you can get by evolving or breeding one you own (with a Ditto), and shows the family"
+                  className="flex cursor-pointer items-center gap-1.5 text-xs text-muted"
+                >
+                  <input
+                    type="checkbox"
+                    checked={listSettings.countFamily}
+                    onChange={() => updateSettings((current) => ({ countFamily: !current.countFamily }))}
+                  />
+                  Count evolution family
+                </label>
+              )}
             </div>
             {tierComplete && (
               <div
@@ -968,6 +1027,7 @@ function HomePage() {
                   inTier={tierSets[tierId]}
                   visible={visibleInTier}
                   ownedIds={ownedIds}
+                  coverage={coverage}
                   matches={searchMatches}
                   onToggle={toggleOwned}
                   ownedGames={activeList.ownedGames}
@@ -1086,6 +1146,7 @@ function HomePage() {
                         position={index + 1}
                         owned={ownedIds.has(row.original.slug)}
                         ownedGames={getOwnedGames(activeList, row.original.slug)}
+                        via={viaName(row.original.slug)}
                         pickerOpen={popoverSlug === row.original.slug}
                         onToggle={toggleOwned}
                         columnsKey={columnsKey}
@@ -1107,6 +1168,19 @@ function HomePage() {
           owned={ownedIds.has(pickerEntry.slug)}
           options={pickerOptions}
           emptyMessage={pickerEmptyMessage}
+          family={
+            family && coverage
+              ? {
+                  via: viaName(pickerEntry.slug),
+                  members: familyMembers(family, pickerEntry.slug, ownedIds).map((entry) => ({
+                    entry,
+                    owned: ownedIds.has(entry.slug),
+                    covered: coverage.has(entry.slug),
+                  })),
+                  onToggle: toggleOwned,
+                }
+              : undefined
+          }
           onToggleOwned={() => toggleOwned(pickerEntry.slug)}
           onToggleGame={(gameId) => toggleOwnedGame(pickerEntry.slug, gameId)}
           onClearGames={() => clearOwnedGames(pickerEntry.slug)}

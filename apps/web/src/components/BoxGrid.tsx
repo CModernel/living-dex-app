@@ -8,7 +8,8 @@ import GameBadge from './GameBadge'
 // sprite until owned (3.54/3.55), slots hidden by filters are dimmed and inert. Tap = owned, also for a Pokémon outside
 // the tier (3.88: it never counts in the tier's progress). An owned tile shows the games it came from
 // (3.87). They are picked in the Pokémon's sheet, opened by holding the tile on touch devices (`data-press-slug`, 3.93),
-// with a right click (`data-press-menu`, 3.95) or from those games.
+// with a right click (`data-press-menu`, 3.95) or from those games. `coverage` (3.104, "Count evolution family"): slots
+// not owned but got from an owned relative are amber, and the box counts them apart.
 
 type SlotState = 'active' | 'filtered' | 'future'
 
@@ -42,6 +43,7 @@ const Tile = memo(function Tile({
   state,
   owned,
   games = NO_GAMES,
+  via,
   dim,
   onToggle,
   onOpenSheet,
@@ -51,6 +53,8 @@ const Tile = memo(function Tile({
   state: SlotState
   owned: boolean
   games?: readonly string[]
+  /** Name of the owned relative it can be got from, only when it is not owned. */
+  via?: string
   dim: boolean
   onToggle: (slug: string) => void
   onOpenSheet: (slug: string) => void
@@ -83,15 +87,17 @@ const Tile = memo(function Tile({
     ? `border-brand bg-brand/15 ${future ? 'border-dashed' : ''}`
     : future
       ? 'border-dashed border-border opacity-60 hover:opacity-100 [&_img]:brightness-[.3] [&_img]:grayscale'
-      : 'border-border bg-background hover:border-foreground/30'
+      : via
+        ? 'border-amber-500 bg-amber-400/15'
+        : 'border-border bg-background hover:border-foreground/30'
   return (
     <div data-press-slug={entry.slug} data-press-menu="" className={`relative aspect-square ${dim ? 'opacity-25' : ''}`}>
       <button
         type="button"
         onClick={() => onToggle(entry.slug)}
-        aria-label={`Mark ${entry.name} as owned${future ? ' (outside your tier)' : ''}`}
+        aria-label={`Mark ${entry.name} as owned${future ? ' (outside your tier)' : ''}${via ? ` (via ${via})` : ''}`}
         aria-pressed={owned}
-        title={`${entry.name} · #${entry.dex}${owned ? ' · owned' : ''}${future ? ' · outside your tier, not counted in it' : ''}`}
+        title={`${entry.name} · #${entry.dex}${owned ? ' · owned' : ''}${via ? ` · via ${via}, not owned` : ''}${future ? ' · outside your tier, not counted in it' : ''}`}
         className={`flex h-full w-full cursor-pointer flex-col items-center justify-center rounded-lg border p-0.5 transition active:translate-y-px ${
           tagged ? 'pb-5 pointer-coarse:pb-6' : 'pb-2.5'
         } ${look}`}
@@ -102,6 +108,11 @@ const Tile = memo(function Tile({
         )}
         {owned && (
           <span aria-hidden="true" className="absolute top-0.5 right-0.5 text-[10px] leading-none text-brand">
+            ✓
+          </span>
+        )}
+        {via && (
+          <span aria-hidden="true" className="absolute top-0.5 right-0.5 text-[10px] leading-none text-amber-600 dark:text-amber-400">
             ✓
           </span>
         )}
@@ -117,6 +128,7 @@ function BoxGrid({
   inTier,
   visible,
   ownedIds,
+  coverage,
   matches,
   onToggle,
   ownedGames,
@@ -127,6 +139,8 @@ function BoxGrid({
   inTier: ReadonlySet<string>
   visible: ReadonlySet<string>
   ownedIds: ReadonlySet<string>
+  /** Slug -> owned relative it can be got from (see familyCoverage). Absent when the family does not count. */
+  coverage?: ReadonlyMap<string, string>
   // 3.32 search: when set, tappable tiles that do not match are dimmed (the box keeps its real layout).
   matches: ReadonlySet<string> | null
   onToggle: (slug: string) => void
@@ -141,12 +155,19 @@ function BoxGrid({
       {boxes.map((slugs, b) => {
         const tierSlugs = slugs.filter((slug) => inTier.has(slug))
         const owned = tierSlugs.filter((slug) => ownedIds.has(slug)).length
+        const covered = coverage ? tierSlugs.filter((slug) => coverage.has(slug)).length : 0
         return (
           <section key={b} aria-label={`Box ${b + 1}`} className="rounded-xl border border-border bg-surface p-2">
             <h3 className="mb-1.5 flex items-baseline justify-between px-1 text-sm font-semibold">
               Box {b + 1}
               <span className="text-xs font-normal text-muted">
                 {owned}/{tierSlugs.length}
+                {covered > 0 && (
+                  <span title={`${covered} more via family`} className="text-amber-700 dark:text-amber-400">
+                    {' '}
+                    +{covered}
+                  </span>
+                )}
               </span>
             </h3>
             <div className="grid grid-cols-6 gap-1">
@@ -154,6 +175,7 @@ function BoxGrid({
                 const slug = slugs[i]
                 const entry = slug ? bySlug.get(slug) : undefined
                 if (!entry) return <div key={i} aria-hidden="true" className="aspect-square rounded-lg" />
+                const via = coverage?.get(slug)
                 const state: SlotState = !inTier.has(slug) ? 'future' : visible.has(slug) ? 'active' : 'filtered'
                 return (
                   <Tile
@@ -164,6 +186,7 @@ function BoxGrid({
                     owned={ownedIds.has(slug)}
                     dim={!!matches && !matches.has(slug)}
                     games={ownedGames?.[slug]}
+                    via={via && bySlug.get(via)?.name}
                     onToggle={onToggle}
                     onOpenSheet={onOpenSheet}
                   />

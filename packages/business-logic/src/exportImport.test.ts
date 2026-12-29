@@ -103,6 +103,15 @@ test('keeps valid list settings and drops invalid ones (3.36)', () => {
   assert.equal(bad.lists[0].settings, undefined)
 })
 
+test('keeps the countFamily setting only when it is a boolean (3.104)', () => {
+  const good = parseImport(serializeExport(stateWith(list('1', 'Dex', { settings: { countFamily: true } }))))
+  assert.ok(good.ok)
+  assert.deepEqual(good.lists[0].settings, { countFamily: true })
+  const bad = parseImport(envelope({ state: { lists: { a: { ...list('a', 'X'), settings: { countFamily: 'yes' } } } } }))
+  assert.ok(bad.ok)
+  assert.equal(bad.lists[0].settings, undefined)
+})
+
 test('keeps the showShiny setting only when it is a boolean (3.70)', () => {
   const good = parseImport(serializeExport(stateWith(list('1', 'Dex', { settings: { showShiny: true } }))))
   assert.ok(good.ok)

@@ -980,8 +980,11 @@ even if the `3.X` task order below does.
       ended up on top of the sheet after a long press. Tests: HomePage.
 - [x] **3.103 Tier dropdown from smallest to biggest, with its size** ✅ **Done 2026-12-30.** "Final Form (604 Pokémon)" first.
       Tests: HomePage.
-- [ ] **3.104 Count Pokémon outside the list that can become one in it** (2026-12-30). An Ivysaur counts for Venusaur in Final
-      Form. Analysis and open decisions: `obsidian/Count-Evolvable-Pokemon-Analysis.md`. Opus high, plan mode first.
+- [x] **3.104 Count the evolution family** ✅ **Done 2026-12-30.** Checkbox per list (off by default): a Pokémon you can get by
+      evolving or breeding one you own (with a Ditto) counts as an alternative, in amber ("via Ivysaur"), apart from what is
+      owned: `320 / 604 owned · +45 via family`. The table adds the relatives as grey rows; in the grid they are in the
+      sheet ("Family"). Trophies and "complete!" stay owned only. Computed in `business-logic/src/family.ts`; the rules and
+      exceptions are data in the organizer (`docs/EVOLUTION-FAMILIES.md`). Tests: family, progress, HomePage, BoxGrid, e2e family.
 - [ ] **3.77 Hosted deploy pipeline** (2026-11-15). Second workflow/host integration for the hosted edition (Cloudflare Pages or Netlify), `VITE_BASE` for the root path, SPA fallback, env + redirect URLs documented. Needs the user's host account; re-check the host's current terms. Sonnet high.
       Tests: `edition.test.ts` for `VITE_BASE`, bundle grep (community build has no Supabase URL / donate URL, hosted has
       both), e2e smoke on the hosted preview build (served from `/`, deep link to /settings works). Manual: open the
@@ -1664,7 +1667,8 @@ even if the `3.X` task order below does.
   likely an `onLoad`-tracked "loaded" boolean per image, with a skeleton/shimmer shown until then.
   No design work done on the exact visual treatment yet.
 
-- **"Line Form" tier — breeding-based family completion.** ✏️ Updated (2026-09-16) — user confirmed
+- **"Line Form" tier — breeding-based family completion.** ✅ Covered by 3.104 (2026-12-30) as a checkbox for any tier, not a
+  tier of its own; kept for its history. ✏️ Updated (2026-09-16) — user confirmed
   this is wanted and did a manual Gen I pass to pin down the real criterion (see below); still not
   scoped into a ticket, still recommended Opus + plan mode once it is.
   **Refined criterion** (user's own wording, Gen I worked example): stage is `Base` (first in the

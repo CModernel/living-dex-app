@@ -73,3 +73,13 @@ test('the games of an owned tile open its sheet without toggling owned; no game,
   expect(onToggle).not.toHaveBeenCalled()
   expect(screen.getByRole('button', { name: 'Mark Mon m31 as owned' })).toHaveTextContent('0031')
 })
+
+test('a slot got from an owned relative is amber, says from which, and the box counts it apart (3.104)', () => {
+  const onToggle = renderGrid({ coverage: new Map([['m3', 'm1'], ['m32', 'm1']]) })
+  const tile = screen.getByRole('button', { name: 'Mark Mon m3 as owned (via Mon m1)' })
+  expect(tile).toHaveAttribute('aria-pressed', 'false')
+  expect(tile.className).toContain('amber')
+  fireEvent.click(tile)
+  expect(onToggle).toHaveBeenCalledWith('m3')
+  expect(within(screen.getByRole('region', { name: 'Box 1' })).getByRole('heading')).toHaveTextContent('Box 11/29 +1')
+})

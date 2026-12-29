@@ -89,6 +89,24 @@ body::before {
   .dialog-actions {
     @apply sticky -bottom-5 z-10 -mx-5 -mb-5 flex justify-end gap-2 border-t border-border bg-background px-5 py-3;
   }
+  /* 3.104: the checkbox of a Pokémon that is not owned but counts through its family: an amber tick. */
+  .family-tick {
+    appearance: none;
+    width: 13px;
+    height: 13px;
+    border-radius: 2.5px;
+    background: #f59e0b
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 6.5 5 9l4.5-6'/%3E%3C/svg%3E")
+      center / 11px no-repeat;
+  }
+  /* iOS draws its own checkboxes bigger; the same size here keeps the column lined up. */
+  @supports (-webkit-touch-callout: none) {
+    .family-tick {
+      width: 16px;
+      height: 16px;
+      border-radius: 4.5px;
+    }
+  }
   .btn-sm {
     @apply px-2.5 py-1 text-xs;
   }

@@ -1541,3 +1541,77 @@ test('with the Show sprites preference off no image is rendered or requested (3.
 
   expect(container.querySelectorAll('img')).toHaveLength(0)
 })
+
+// --- 3.104: count the evolution family ---------------------------------------------------------------------------------
+
+function renderWithFamilies() {
+  const data = structuredClone(mockDataset)
+  const { bulbasaur, pikachuFemale, charizard } = data.pokemon
+  bulbasaur.line = charizard.line = pikachuFemale.line = 'bulbasaur'
+  pikachuFemale.dex = charizard.dex // a female of the one in the list
+  data.lines = { bulbasaur: {} }
+  global.fetch = vi.fn(async () => ({ ok: true, json: async () => data }) as Response)
+  return renderHomePage()
+}
+const familyBox = () => screen.getByRole('checkbox', { name: 'Count evolution family' })
+
+test('counting the family shows the relatives and marks what they give, without owning it (3.104)', async () => {
+  seedTieredList({ tier: 'final-form', layoutTier: 'final-form' })
+  renderWithFamilies()
+  await waitFor(() => expect(screen.getByText('Charizard')).toBeInTheDocument())
+  expect(screen.queryByText('Bulbasaur')).not.toBeInTheDocument()
+  expect(familyBox()).not.toBeChecked()
+
+  fireEvent.click(familyBox())
+  const relative = (await screen.findByText('Bulbasaur')).closest('tr')!
+  expect(relative).toHaveAttribute('data-future')
+  expect(within(relative).getAllByTitle('Not in your boxes')).toHaveLength(2) // no Box or Slot
+  expect(screen.queryByText('Pikachu (female)')).not.toBeInTheDocument() // a gender is only shown when owned
+  expect(screen.getByText(/^0 \/ 1 owned/)).toHaveTextContent('0 / 1 owned · +0 via family')
+
+  fireEvent.click(screen.getByText('Bulbasaur'))
+  expect(await screen.findByText('via Bulbasaur')).toBeInTheDocument()
+  const tick = screen.getByRole('checkbox', { name: 'Mark Charizard as owned' })
+  expect(tick).not.toBeChecked()
+  expect(tick).toHaveAttribute('title', "Counts via Bulbasaur, but you don't own it")
+  expect(screen.getByText(/^0 \/ 1 owned/)).toHaveTextContent('0 / 1 owned · +1 via family')
+  expect(screen.queryByText(/owned outside this tier/)).not.toBeInTheDocument()
+  expect(screen.queryByText(/complete!/)).not.toBeInTheDocument()
+  await waitFor(() => expect(storedLists()[0].ownedIds).toEqual(['bulbasaur']))
+
+  // The real one replaces the alternative, and turning it off leaves the list as it was.
+  fireEvent.click(screen.getByText('Charizard'))
+  await waitFor(() => expect(screen.queryByText('via Bulbasaur')).not.toBeInTheDocument())
+  expect(screen.getByText(/^1 \/ 1 owned/)).toHaveTextContent('1 / 1 owned · +0 via family')
+  fireEvent.click(familyBox())
+  await waitFor(() => expect(screen.queryByText('Bulbasaur')).not.toBeInTheDocument())
+  expect(screen.getByText('1 / 1 owned')).toBeInTheDocument()
+  expect(screen.getByText(/1 owned outside this tier/)).toBeInTheDocument()
+})
+
+test('an owned female shows up as a relative and covers its species (3.104)', async () => {
+  seedTieredList({ tier: 'final-form', layoutTier: 'final-form', ownedIds: ['pikachu-female'], settings: { countFamily: true } })
+  renderWithFamilies()
+  expect(await screen.findByText('Pikachu (female)')).toBeInTheDocument()
+  expect(screen.getByText('via Pikachu (female)')).toBeInTheDocument()
+})
+
+test('in the grid the family is marked in the sheet, and the covered slot turns amber (3.104)', async () => {
+  seedTieredList({ tier: 'final-form', layoutTier: 'final-form', settings: { countFamily: true, viewMode: 'grid' } })
+  renderWithFamilies()
+  const box = await screen.findByRole('region', { name: 'Box 1' })
+  fireEvent.contextMenu(within(box).getByRole('button', { name: 'Mark Charizard as owned' }))
+  const sheet = screen.getByRole('dialog', { name: 'Charizard' })
+  fireEvent.click(within(within(sheet).getByRole('region', { name: 'Family' })).getByRole('button', { name: 'Mark Bulbasaur as owned' }))
+  expect(await within(sheet).findByText(/Counts via Bulbasaur/)).toBeInTheDocument()
+  expect(within(box).getByRole('button', { name: 'Mark Charizard as owned (via Bulbasaur)' })).toBeInTheDocument()
+  expect(within(box).getByRole('heading')).toHaveTextContent('0/1 +1')
+})
+
+test('a dataset without families has no checkbox, even if the list has it on (3.104)', async () => {
+  seedTieredList({ tier: 'final-form', layoutTier: 'final-form', settings: { countFamily: true } })
+  renderWithData()
+  await waitFor(() => expect(screen.getByText('Charizard')).toBeInTheDocument())
+  expect(screen.queryByRole('checkbox', { name: 'Count evolution family' })).not.toBeInTheDocument()
+  expect(screen.getByText('0 / 1 owned')).toBeInTheDocument()
+})

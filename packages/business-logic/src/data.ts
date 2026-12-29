@@ -34,6 +34,10 @@ export type PokemonEntry = {
   // from a distribution event there. Read it with availability.ts. Optional:
   // an entry without it means "no data", not "unobtainable".
   games?: Record<string, 'obtainable' | 'conditional' | 'event'>
+  // Evolution family (3.104, read it with family.ts). Entries with the same line can be got from each other through an
+  // egg. `evolvesTo`: this one lays no eggs, so it can only become one of these. Optional: older datasets lack them.
+  line?: string
+  evolvesTo?: string[]
 }
 
 export type SpriteVariants = {
@@ -56,6 +60,8 @@ export type PokemonDataset = {
       pokejungle?: { baseUrl: string; variants: Record<PokeJungleVariant, string> }
     }
   }
+  // Per line, what it also gives one way only (Alolan Raichu -> Raichu).
+  lines?: Record<string, { gives?: string[] }>
   pokemon: Record<string, PokemonEntry>
 }
 
