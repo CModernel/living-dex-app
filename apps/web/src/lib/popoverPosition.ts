@@ -1,8 +1,7 @@
-// Where to place a `position: fixed` popover next to its trigger (3.7b game picker): below the
-// trigger when it fits, otherwise on whichever side has more room. It never covers the trigger —
-// when the chosen side is too short, `maxHeight` caps the popover to that space and its content
-// scrolls instead. Horizontally it's clamped inside the viewport with a small margin, so it behaves
-// the same next to a row at the bottom of a phone screen as in the middle of a desktop window.
+// Where to place a `position: fixed` popover next to its trigger (3.7b game picker): below the trigger when it fits,
+// else above it, else beside it with the whole height of the window (3.99), so its content scrolls only when the window
+// itself is too short. It covers the trigger only on a screen too narrow to go beside it. Horizontally it's clamped
+// inside the viewport with a small margin.
 
 export const POPOVER_MARGIN_PX = 8
 const GAP_PX = 4
@@ -17,16 +16,18 @@ export function computePopoverPosition(
 ): { top: number; left: number; maxHeight: number } {
   const spaceBelow = Math.max(0, viewport.height - anchor.bottom - GAP_PX - POPOVER_MARGIN_PX)
   const spaceAbove = Math.max(0, anchor.top - GAP_PX - POPOVER_MARGIN_PX)
-  const placeBelow = popover.height <= spaceBelow || spaceBelow >= spaceAbove
-
-  const maxHeight = placeBelow ? spaceBelow : spaceAbove
-  const height = Math.min(popover.height, maxHeight)
-  const top = placeBelow ? anchor.bottom + GAP_PX : anchor.top - GAP_PX - height
-
   // Right-aligned to the trigger (it sits at the table's right edge), then clamped.
-  const rawLeft = anchor.right - popover.width
   const maxLeft = viewport.width - POPOVER_MARGIN_PX - popover.width
-  const left = Math.max(POPOVER_MARGIN_PX, Math.min(rawLeft, maxLeft))
+  const left = Math.max(POPOVER_MARGIN_PX, Math.min(anchor.right - popover.width, maxLeft))
 
-  return { top, left, maxHeight }
+  if (popover.height <= spaceBelow) return { top: anchor.bottom + GAP_PX, left, maxHeight: spaceBelow }
+  if (popover.height <= spaceAbove) return { top: anchor.top - GAP_PX - popover.height, left, maxHeight: spaceAbove }
+
+  const maxHeight = Math.max(0, viewport.height - 2 * POPOVER_MARGIN_PX)
+  const height = Math.min(popover.height, maxHeight)
+  const top = Math.max(POPOVER_MARGIN_PX, Math.min(anchor.top, viewport.height - POPOVER_MARGIN_PX - height))
+  const leftSide = anchor.left - GAP_PX - popover.width
+  const rightSide = anchor.right + GAP_PX
+  const beside = leftSide >= POPOVER_MARGIN_PX ? leftSide : rightSide <= maxLeft ? rightSide : left
+  return { top, left: beside, maxHeight }
 }

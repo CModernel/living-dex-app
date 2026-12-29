@@ -1,38 +1,37 @@
+import type { PokemonDataset, PokemonEntry } from '@living-dex/business-logic'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { useSpriteSource } from '../hooks/useSpriteSource'
 import { computePopoverPosition } from '../lib/popoverPosition'
-import GameChips from './GameChips'
-
-export type GamePickerOption = {
-  id: string
-  name: string
-  // Extra context after the name, e.g. "conditional" or "not in selection".
-  note?: string
-  checked: boolean
-}
+import GameTable, { type GameOption } from './GameTable'
 
 /**
  * "Obtained from" picker (3.7b): a small non-modal popover anchored to the button that opened it.
  * Click/tap based (no hover), so it works on touch screens. Portaled to <body> because the table
- * wrapper clips overflow, and positioned `fixed` next to the anchor, flipping/clamping to stay on
- * screen. Closes on Escape, a tap outside, a window resize or a page scroll (scrolling its own list
+ * wrapper clips overflow, and positioned `fixed` next to the anchor, moving to stay on screen. It is as
+ * tall as its games need and scrolls only when the screen itself is shorter (3.99). Closes on Escape, a tap outside, a window resize or a page scroll (scrolling its own list
  * doesn't count).
  */
 function GamePickerPopover({
   anchor,
-  title,
+  dataset,
+  entry,
   options,
   emptyMessage,
   onToggle,
+  onClear,
   onClose,
 }: {
   anchor: HTMLElement
-  title: string
-  options: GamePickerOption[]
+  dataset: PokemonDataset
+  entry: PokemonEntry
+  options: GameOption[]
   emptyMessage: string
   onToggle: (gameId: string) => void
+  onClear: () => void
   onClose: () => void
 }) {
+  const { src, onError } = useSpriteSource(dataset, entry)
   const picked = options.filter((option) => option.checked).map((option) => option.name)
   const popoverRef = useRef<HTMLDivElement>(null)
   const [position, setPosition] = useState<{ top: number; left: number; maxHeight: number } | null>(null)
@@ -90,23 +89,43 @@ function GamePickerPopover({
     <div
       ref={popoverRef}
       role="dialog"
-      aria-label={title}
-      className="fixed z-50 flex w-80 max-w-[calc(100vw-1rem)] flex-col rounded-xl border border-border bg-surface p-2 text-sm shadow-xl"
+      aria-label={`Obtained from — ${entry.name}`}
+      // Wide enough for almost every generation to fit in one line.
+      className="fixed z-50 flex w-[36rem] max-w-[calc(100vw-1rem)] flex-col rounded-xl border border-border bg-surface p-3 text-sm shadow-xl"
       style={position ?? { top: 0, left: 0, visibility: 'hidden' }}
     >
-      <p className="shrink-0 px-1.5 pb-1 text-xs font-semibold tracking-wide text-muted uppercase">{title}</p>
-      {/* The badges only carry letters and touch has no hover tooltip, so the picked games are spelled out (3.87). */}
-      {options.length > 0 && (
-        <p aria-live="polite" className="max-h-20 shrink-0 overflow-y-auto px-1.5 pb-1.5 text-sm">
-          {picked.length > 0 ? picked.join(', ') : <span className="text-muted">No game picked yet</span>}
-        </p>
-      )}
+      <div className="flex shrink-0 items-center gap-2.5 pb-2">
+        {src && <img src={src} onError={onError} alt="" className="h-10 w-10 shrink-0 object-contain" />}
+        <div className="min-w-0 flex-1">
+          <p className="truncate font-semibold">{entry.name}</p>
+          {options.length > 0 && (
+            <p aria-live="polite" className="truncate text-xs text-muted">
+              {picked.length > 0 ? picked.join(', ') : 'No game picked yet'}
+            </p>
+          )}
+        </div>
+        {picked.length > 0 && (
+          <button type="button" onClick={onClear} className="cursor-pointer rounded px-2 py-1 text-xs font-semibold text-brand hover:underline">
+            Clear
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={() => {
+            onClose()
+            anchor.focus({ preventScroll: true })
+          }}
+          aria-label="Close"
+          className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-border text-foreground hover:brightness-95 dark:hover:brightness-125"
+        >
+          <span aria-hidden="true">✕</span>
+        </button>
+      </div>
       {options.length === 0 ? (
-        <p className="px-1.5 py-1 text-muted">{emptyMessage}</p>
+        <p className="py-1 text-muted">{emptyMessage}</p>
       ) : (
-        // Natural height capped at 18rem; on a short screen the container's maxHeight squeezes it further.
-        <div className="max-h-72 min-h-0 overflow-y-auto overscroll-contain p-1">
-          <GameChips options={options} onToggle={onToggle} />
+        <div className="min-h-0 overflow-y-auto overscroll-contain border-t border-border px-1">
+          <GameTable options={options} onToggle={onToggle} />
         </div>
       )}
     </div>,

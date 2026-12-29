@@ -56,6 +56,18 @@ export function gameStyle(gameId: string) {
   return GAME_STYLE[gameId] ?? FALLBACK
 }
 
+/** Games split into their generations, in order, with the mobile ones last. */
+export function groupByGeneration<T extends { id: string }>(games: readonly T[]): { label: string; items: T[] }[] {
+  const groups = new Map<number, T[]>()
+  for (const game of games) {
+    const { generation } = gameStyle(game.id)
+    groups.set(generation, [...(groups.get(generation) ?? []), game])
+  }
+  return [...groups.entries()]
+    .sort(([a], [b]) => a - b)
+    .map(([generation, items]) => ({ label: generation === MOBILE_GROUP ? 'Mobile' : generation === 0 ? 'Other' : `Gen ${generation}`, items }))
+}
+
 // 3.38: short badge text per game (unique, 1–2 letters) shown inside the colored circle; the full name stays in the
 // tooltip/accessible name. A test fails when a game is added without a code here.
 export const GAME_CODE: Record<string, string> = {

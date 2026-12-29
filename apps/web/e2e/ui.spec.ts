@@ -70,6 +70,30 @@ test('the obtained-from button opens a picker of colored game chips and tags a g
   await expect(page.getByRole('checkbox', { name: 'Mark Mon 1 as owned' })).toBeChecked()
 })
 
+// 3.99
+test('the game picker shows every game without scrolling, and scrolls only in a window too short for it', async ({ page }, info) => {
+  const button = page.getByRole('button', { name: 'Obtained from games for Mon 1', exact: true })
+  const picker = page.getByRole('dialog', { name: /Obtained from/ })
+  const table = picker.getByRole('group').first().locator('xpath=../..')
+  const hidden = () => table.evaluate((el) => el.scrollHeight - el.clientHeight)
+  const open = async () => {
+    await button.scrollIntoViewIfNeeded()
+    await page.waitForTimeout(150)
+    // Not click(): in the tiny window it would first scroll the button from under the sticky bar, which closes the picker.
+    await button.dispatchEvent('click')
+  }
+  await open()
+  expect(await hidden()).toBeLessThanOrEqual(0)
+  await page.keyboard.press('Escape')
+  if (info.project.name !== 'desktop') return
+  await page.setViewportSize({ width: 1000, height: 200 })
+  await open()
+  expect(await hidden()).toBeGreaterThan(0)
+  const box = (await picker.boundingBox())!
+  expect(box.y).toBeGreaterThanOrEqual(0)
+  expect(box.y + box.height).toBeLessThanOrEqual(200)
+})
+
 test('"+" opens the tier picker and the new list becomes active', async ({ page }) => {
   await openSidebar(page)
   await page.getByRole('button', { name: 'Create new list' }).click()

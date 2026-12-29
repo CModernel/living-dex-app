@@ -967,6 +967,10 @@ even if the `3.X` task order below does.
       Tests: GameTags, HomePage, e2e ui.
 - [x] **3.98 "+N" beside the game badge** ✅ **Done 2026-12-29.** In a narrow Owned column (phone) the total on the badge's
       corner is now a "+1" beside it, and the column is never narrower than 90px so it fits. Tests: GameTags, columnWeights, e2e ui.
+- [x] **3.99 Games by name in the "Obtained from" picker** ✅ **Done 2026-12-29.** One row per generation with full names, in the
+      table's picker and the Pokémon's sheet (picture on the left on a wide screen), plus "Clear" and ✕. It opens beside the
+      button when it fits neither above nor below, and scrolls only if the window is too short. Filters keep the letter
+      badges. Tests: GameTable, GamePickerPopover, popoverPosition, owned, e2e ui. Phone: **Pending, paused by the user.**
 - [ ] **3.77 Hosted deploy pipeline** (2026-11-15). Second workflow/host integration for the hosted edition (Cloudflare Pages or Netlify), `VITE_BASE` for the root path, SPA fallback, env + redirect URLs documented. Needs the user's host account; re-check the host's current terms. Sonnet high.
       Tests: `edition.test.ts` for `VITE_BASE`, bundle grep (community build has no Supabase URL / donate URL, hosted has
       both), e2e smoke on the hosted preview build (served from `/`, deep link to /settings works). Manual: open the

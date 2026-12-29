@@ -53,7 +53,8 @@ import ColumnVisibilityMenu from '../components/ColumnVisibilityMenu'
 import FilterMenu from '../components/FilterMenu'
 import GameTags from '../components/GameTags'
 import PokemonSheet from '../components/PokemonSheet'
-import GamePickerPopover, { type GamePickerOption } from '../components/GamePickerPopover'
+import GamePickerPopover from '../components/GamePickerPopover'
+import type { GameOption } from '../components/GameTable'
 import ListsSidebar from '../components/ListsSidebar'
 import GuideLink from '../components/GuideLink'
 import ViewToggle from '../components/ViewToggle'
@@ -365,7 +366,7 @@ const TableRow = memo(function TableRow({
 
 function HomePage() {
   const result = useDataset()
-  const { activeList, toggleOwned, toggleOwnedGame } = useActiveList()
+  const { activeList, toggleOwned, toggleOwnedGame, clearOwnedGames } = useActiveList()
   const { columnVisibility, setColumnVisibility, resetColumns } = useColumnVisibility()
   const { columnOrder, setColumnOrder } = useColumnOrder()
   const { columnSizing, setColumnSizing } = useColumnSizing()
@@ -564,7 +565,7 @@ function HomePage() {
       }
     )
   }, [picker, dataset, viewMode, entriesBySlug, selectedGameIds])
-  const pickerOptions = useMemo((): GamePickerOption[] => {
+  const pickerOptions = useMemo((): GameOption[] => {
     if (!pickerEntry) return []
     const tagged = getOwnedGames(activeList, pickerEntry.slug)
     const events = new Set(pickerEntry.eventIn)
@@ -1101,6 +1102,19 @@ function HomePage() {
           emptyMessage={pickerEmptyMessage}
           onToggleOwned={() => toggleOwned(pickerEntry.slug)}
           onToggleGame={(gameId) => toggleOwnedGame(pickerEntry.slug, gameId)}
+          onClearGames={() => clearOwnedGames(pickerEntry.slug)}
+          onClose={closeGamePicker}
+        />
+      )}
+      {picker?.anchor && pickerEntry && dataset && (
+        <GamePickerPopover
+          anchor={picker.anchor}
+          dataset={dataset}
+          entry={pickerEntry}
+          options={pickerOptions}
+          emptyMessage={pickerEmptyMessage}
+          onToggle={(gameId) => toggleOwnedGame(pickerEntry.slug, gameId)}
+          onClear={() => clearOwnedGames(pickerEntry.slug)}
           onClose={closeGamePicker}
         />
       )}
@@ -1121,16 +1135,6 @@ function HomePage() {
             cloneList(activeList.id, { name: `${activeList.name} (${TIER_LABELS[pendingTier]})`, tier: pendingTier, layoutTier: null })
             setPendingTier(null)
           }}
-        />
-      )}
-      {picker?.anchor && pickerEntry && (
-        <GamePickerPopover
-          anchor={picker.anchor}
-          title={`Obtained from — ${pickerEntry.name}`}
-          options={pickerOptions}
-          emptyMessage={pickerEmptyMessage}
-          onToggle={(gameId) => toggleOwnedGame(pickerEntry.slug, gameId)}
-          onClose={closeGamePicker}
         />
       )}
       {drag &&

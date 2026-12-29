@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import { strict as assert } from 'node:assert'
-import { getOwnedGames, toggleOwnedEntry, toggleOwnedGame, unionOwned } from './owned.js'
+import { clearOwnedGames, getOwnedGames, toggleOwnedEntry, toggleOwnedGame, unionOwned } from './owned.js'
 import { DEFAULT_LIST_FILTER, type PokemonList } from './types.js'
 
 function makeList(overrides: Partial<PokemonList> = {}): PokemonList {
@@ -61,6 +61,13 @@ test('rule 6: unticking the last game leaves the Pokémon owned with no tags', (
   assert.deepEqual(list.ownedIds, ['bulbasaur'])
   assert.deepEqual(getOwnedGames(list, 'bulbasaur'), [])
   assert.equal('bulbasaur' in (list.ownedGames ?? {}), false)
+})
+
+test('clearOwnedGames drops every tag of one Pokémon and keeps it owned (3.99)', () => {
+  const list = makeList({ ownedIds: ['bulbasaur', 'ivysaur'], ownedGames: { bulbasaur: ['red', 'gold'], ivysaur: ['red'] } })
+  const cleared = clearOwnedGames(list, 'bulbasaur')
+  assert.deepEqual(cleared.ownedIds, ['bulbasaur', 'ivysaur'])
+  assert.deepEqual(cleared.ownedGames, { ivysaur: ['red'] })
 })
 
 test('other entries are untouched, and the input list is never mutated', () => {

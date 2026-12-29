@@ -1,9 +1,14 @@
+import type { PokemonDataset, PokemonEntry } from '@living-dex/business-logic'
 import { useState } from 'react'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'
-import GamePickerPopover, { type GamePickerOption } from './GamePickerPopover'
+import GamePickerPopover from './GamePickerPopover'
+import type { GameOption } from './GameTable'
 
-const options: GamePickerOption[] = [
+const entry = { slug: 'alpha', name: 'Alpha', dex: '0001', sprites: { id: '1' } } as unknown as PokemonEntry
+const dataset = { sprite: { baseUrl: 'https://x/', variants: { front_default: '' } }, pokemon: { alpha: entry } } as unknown as PokemonDataset
+
+const options: GameOption[] = [
   { id: 'red', name: 'Red', checked: true },
   { id: 'gold', name: 'Gold', note: 'conditional', checked: false },
 ]
@@ -11,13 +16,15 @@ const options: GamePickerOption[] = [
 // The popover is anchored to a real element, like the Owned-cell button it's opened from.
 function Harness({
   onToggle = () => {},
+  onClear = () => {},
   onClose = () => {},
   items = options,
   emptyMessage = 'Nothing here',
 }: {
   onToggle?: (id: string) => void
+  onClear?: () => void
   onClose?: () => void
-  items?: GamePickerOption[]
+  items?: GameOption[]
   emptyMessage?: string
 }) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
@@ -28,10 +35,12 @@ function Harness({
       {anchor && (
         <GamePickerPopover
           anchor={anchor}
-          title="Obtained from — Alpha"
+          dataset={dataset}
+          entry={entry}
           options={items}
           emptyMessage={emptyMessage}
           onToggle={onToggle}
+          onClear={onClear}
           onClose={onClose}
         />
       )}
@@ -103,11 +112,24 @@ test('page scroll and resize close it, but scrolling its own list does not', asy
   expect(onClose).toHaveBeenCalledTimes(2)
 })
 
-test('spells out the picked games, since the badges only carry letters (3.87)', async () => {
+test('names the picked games at the top (3.87)', async () => {
   const { rerender } = render(<Harness />)
-  expect(await screen.findByText('Red')).toBeInTheDocument()
+  await screen.findByRole('dialog')
   rerender(<Harness items={options.map((o) => ({ ...o, checked: true }))} />)
   expect(screen.getByText('Red, Gold')).toBeInTheDocument()
   rerender(<Harness items={options.map((o) => ({ ...o, checked: false }))} />)
   expect(screen.getByText('No game picked yet')).toBeInTheDocument()
+})
+
+test('Clear shows only with a game picked, and the close button returns focus to the anchor (3.99)', async () => {
+  const onClear = vi.fn()
+  const onClose = vi.fn()
+  const { rerender } = render(<Harness onClear={onClear} onClose={onClose} />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Clear' }))
+  expect(onClear).toHaveBeenCalledTimes(1)
+  rerender(<Harness items={options.map((o) => ({ ...o, checked: false }))} onClose={onClose} />)
+  expect(screen.queryByRole('button', { name: 'Clear' })).not.toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+  expect(onClose).toHaveBeenCalledTimes(1)
+  expect(screen.getByRole('button', { name: 'Open' })).toHaveFocus()
 })

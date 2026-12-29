@@ -51,6 +51,11 @@ export function toggleOwnedGame(list: PokemonList, slug: string, gameId: string)
   }
 }
 
+/** Removes every game tag of a Pokémon, which stays owned (3.99). */
+export function clearOwnedGames(list: PokemonList, slug: string): PokemonList {
+  return { ...list, ownedGames: withoutKey(list.ownedGames, slug) }
+}
+
 /** 3.30: every slug owned in any of the lists (a Pokémon owned in two lists counts once). Trophies use this. */
 export function unionOwned(lists: Iterable<PokemonList>): Set<string> {
   const owned = new Set<string>()

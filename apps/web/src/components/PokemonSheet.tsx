@@ -2,7 +2,7 @@ import type { PokemonDataset, PokemonEntry } from '@living-dex/business-logic'
 import { createPortal } from 'react-dom'
 import { useSpriteSource } from '../hooks/useSpriteSource'
 import Dialog from './Dialog'
-import GameChips, { type GameChipOption } from './GameChips'
+import GameTable, { type GameOption } from './GameTable'
 
 // 3.93: opened by holding a Pokémon, or with a right click in the grid (see useLongPress): big sprite, Dex number and
 // name, owned, and the games it came from. In the grid it is the only place to pick them (3.95); a table row also has its
@@ -15,21 +15,23 @@ function PokemonSheet({
   emptyMessage,
   onToggleOwned,
   onToggleGame,
+  onClearGames,
   onClose,
 }: {
   dataset: PokemonDataset
   entry: PokemonEntry
   owned: boolean
-  options: GameChipOption[]
+  options: GameOption[]
   emptyMessage: string
   onToggleOwned: () => void
   onToggleGame: (gameId: string) => void
+  onClearGames: () => void
   onClose: () => void
 }) {
   const { src, onError } = useSpriteSource(dataset, entry)
   const picked = options.filter((option) => option.checked).map((option) => option.name)
   return createPortal(
-    <Dialog label={entry.name} onClose={onClose} sheet className="w-[24rem]">
+    <Dialog label={entry.name} onClose={onClose} sheet className="w-[28rem] md:max-h-[calc(100dvh-2rem)] md:w-[52rem]">
       <div className="flex flex-col gap-4">
         {/* Stays in the corner while a long list of games scrolls. No height of its own (the negative margin undoes the gap). */}
         <div className="sticky top-0 z-10 -mb-4 h-0">
@@ -43,28 +45,40 @@ function PokemonSheet({
           </button>
         </div>
         <span aria-hidden="true" className="mx-auto -mt-2 hidden h-1.5 w-12 rounded-full bg-muted/40 pointer-coarse:block" />
-        <div className="flex flex-col items-center gap-2 text-center">
-          {src && <img src={src} onError={onError} alt="" className="h-44 w-44 object-contain" />}
-          <h3 className="px-8 text-lg font-semibold">
-            <span className="font-normal text-muted">#{entry.dex}</span> {entry.name}
-          </h3>
+        {/* On a wide screen the games go beside the picture, so they fit without scrolling (3.99). */}
+        <div className="flex flex-col gap-4 md:flex-row md:gap-6">
+          <div className="flex flex-col gap-4 md:w-48 md:shrink-0 md:justify-center">
+            <div className="flex flex-col items-center gap-2 text-center">
+              {src && <img src={src} onError={onError} alt="" className="h-44 w-44 object-contain" />}
+              <h3 className="px-8 text-lg font-semibold md:px-0">
+                <span className="font-normal text-muted">#{entry.dex}</span> {entry.name}
+              </h3>
+            </div>
+            <button type="button" aria-pressed={owned} onClick={onToggleOwned} className={`btn h-11 w-full ${owned ? 'btn-primary' : ''}`}>
+              {owned ? '✓ Owned' : 'Mark as owned'}
+            </button>
+          </div>
+          <section aria-label="Obtained from" className="min-w-0 md:flex-1">
+            <div className="flex items-center gap-2 md:pr-10">
+              <h4 className="text-xs font-semibold tracking-wide text-muted uppercase">Obtained from</h4>
+              {picked.length > 0 && (
+                <button type="button" onClick={onClearGames} className="cursor-pointer rounded px-2 text-xs font-semibold text-brand hover:underline">
+                  Clear
+                </button>
+              )}
+            </div>
+            {options.length === 0 ? (
+              <p className="mt-1 text-sm text-muted">{emptyMessage}</p>
+            ) : (
+              <>
+                <p aria-live="polite" className="mt-1 mb-2 text-sm">
+                  {picked.length > 0 ? picked.join(', ') : <span className="text-muted">No game picked yet</span>}
+                </p>
+                <GameTable options={options} onToggle={onToggleGame} />
+              </>
+            )}
+          </section>
         </div>
-        <button type="button" aria-pressed={owned} onClick={onToggleOwned} className={`btn h-11 w-full ${owned ? 'btn-primary' : ''}`}>
-          {owned ? '✓ Owned' : 'Mark as owned'}
-        </button>
-        <section aria-label="Obtained from">
-          <h4 className="text-xs font-semibold tracking-wide text-muted uppercase">Obtained from</h4>
-          {options.length === 0 ? (
-            <p className="mt-1 text-sm text-muted">{emptyMessage}</p>
-          ) : (
-            <>
-              <p aria-live="polite" className="mt-1 mb-2 text-sm">
-                {picked.length > 0 ? picked.join(', ') : <span className="text-muted">No game picked yet</span>}
-              </p>
-              <GameChips options={options} onToggle={onToggleGame} />
-            </>
-          )}
-        </section>
       </div>
     </Dialog>,
     document.body,

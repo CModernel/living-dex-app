@@ -1,4 +1,4 @@
-import { toggleOwnedEntry, toggleOwnedGame as toggleGameOnList, type PokemonList } from '@living-dex/business-logic'
+import { clearOwnedGames as clearGamesOnList, toggleOwnedEntry, toggleOwnedGame as toggleGameOnList, type PokemonList } from '@living-dex/business-logic'
 import { useCallback } from 'react'
 import { useUserState } from '../state/UserStateContext'
 
@@ -31,5 +31,7 @@ export function useActiveList() {
     [updateActiveList],
   )
 
-  return { activeList, updateActiveList, toggleOwned, toggleOwnedGame }
+  const clearOwnedGames = useCallback((slug: string) => updateActiveList((list) => clearGamesOnList(list, slug)), [updateActiveList])
+
+  return { activeList, updateActiveList, toggleOwned, toggleOwnedGame, clearOwnedGames }
 }
