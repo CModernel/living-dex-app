@@ -9,6 +9,7 @@ export const DISCLAIMER =
 // 3.74: where the data and images come from. Shown in Settings → About and the README. Sprites are loaded at run time from
 // these services, never bundled.
 export const CREDITS =
-  'Pokémon data uses PokeAPI (pokeapi.co); Pokémon GO availability comes from PvPoke (pvpoke.com, MIT). ' +
+  'Pokémon data uses PokeAPI (pokeapi.co); per-game availability was compiled by the author from PokeAPI, ' +
+  'Smogon, Limitless VGC, Serebii and PokémonDB; Pokémon GO availability comes from PvPoke (pvpoke.com, MIT). ' +
   'Sprites are loaded at run time from PokeAPI and ' +
   'PokeJungle (pokejungle.net) and belong to their respective owners.'
