@@ -15,14 +15,14 @@ function examples(dataset: PokemonDataset, sets: TierSlugSets, from: TierId, min
     .map((e) => e.name)
 }
 
-// Hand-placed circles. Living Lite and Final Form Full overlap inside Living Form; Final Form sits in their overlap
-// but pokes out of Living Lite (the real data has a Final Form entry, Floette Eternal Flower, that Lite skips).
+// Hand-placed circles. Living Lite and Final Form Full overlap inside Living Form, and Final Form sits whole in their
+// overlap (until 3.108 it poked out of Living Lite because of one entry, Floette Eternal Flower).
 const CIRCLES: Record<TierId, { cx: number; cy: number; r: number; color: string; label: { x: number; y: number; anchor: 'start' | 'middle' | 'end' } }> = {
   'living-form-full': { cx: 180, cy: 132, r: 126, color: 'emerald', label: { x: 180, y: 26, anchor: 'middle' } },
   'living-form': { cx: 180, cy: 145, r: 104, color: 'violet', label: { x: 180, y: 62, anchor: 'middle' } },
-  'living-lite': { cx: 146, cy: 160, r: 64, color: 'orange', label: { x: 118, y: 146, anchor: 'middle' } },
-  'final-form-full': { cx: 222, cy: 160, r: 54, color: 'pink', label: { x: 236, y: 128, anchor: 'middle' } },
-  'final-form': { cx: 210, cy: 172, r: 20, color: 'sky', label: { x: 210, y: 236, anchor: 'middle' } },
+  'living-lite': { cx: 150, cy: 160, r: 70, color: 'orange', label: { x: 118, y: 146, anchor: 'middle' } },
+  'final-form-full': { cx: 218, cy: 160, r: 58, color: 'pink', label: { x: 231, y: 140, anchor: 'middle' } },
+  'final-form': { cx: 190, cy: 171, r: 21, color: 'sky', label: { x: 190, y: 231, anchor: 'middle' } },
 }
 // Full class names (Tailwind only ships classes it can see written out).
 const STROKE: Record<string, string> = {
@@ -62,7 +62,7 @@ function Venn({ sets, selected, onSelect }: { sets: TierSlugSets | null; selecte
         )
       })}
       {/* Leader line from the Final Form label up to its circle. */}
-      <line x1={210} y1={224} x2={210} y2={193} className="stroke-sky-500" strokeWidth={1} strokeDasharray="2 2" />
+      <line x1={190} y1={220} x2={190} y2={193} className="stroke-sky-500" strokeWidth={1} strokeDasharray="2 2" />
     </svg>
   )
 }
@@ -73,7 +73,7 @@ function TiersPage() {
   const sets = useTierSets(dataset)
   const [selected, setSelected] = useState<TierId>('final-form')
   const largest = sets ? sets['living-form-full'].size : 1
-  const outsideLite = dataset && sets ? examples(dataset, sets, 'final-form', 'living-lite', 3) : []
+  const outsideLite = dataset && sets ? examples(dataset, sets, 'final-form-full', 'living-lite', 3) : []
 
   const index = TROPHY_TIER_ORDER.indexOf(selected)
   const prev = index > 0 ? TROPHY_TIER_ORDER[index - 1] : null
@@ -97,9 +97,9 @@ function TiersPage() {
           <h2 className="self-start text-sm font-semibold">Which tier contains which</h2>
           <Venn sets={sets} selected={selected} onSelect={setSelected} />
           <p className="text-xs text-muted">
-            Final Form pokes out of Living Lite
-            {outsideLite.length > 0 && <> ({outsideLite.join(', ')})</>}: a Final Form list can grow into Final Form
-            Full, Living Form or Living Form Full without moving anything, but not into Living Lite.
+            Final Form fits inside all the others: a Final Form list can grow into any of them without moving anything.
+            Final Form Full can't grow into Living Lite, which skips some of its forms
+            {outsideLite.length > 0 && <> ({outsideLite.join(', ')}…)</>}.
           </p>
         </div>
         <div className="flex flex-col gap-2">

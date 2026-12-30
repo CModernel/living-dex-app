@@ -1004,6 +1004,10 @@ even if the `3.X` task order below does.
       Tier dropdown (also in Edit list and the "Advance to" buttons), and show the tier's total, "Living Form (1284 Pokémon)",
       not "+680 slots". The previous plan no longer jumps to the top; the banner marks it "Your previous plan" (it said "Keep …").
       Tests: layout, PlanSelect, PlanBanner, HomePage, e2e `new-user`.
+- [x] **3.108 Floette (Eternal Flower) in Living Lite** ✅ **Done 2026-12-30.** The tier rule lives in the organizer; the user
+      reversed the 2026-08-24 choice, so Living Lite is 1082 and holds all of Final Form: it is now offered as its plan.
+      Box/Slot after Floette move one place in lists laid out on Living Lite, and another Floette color no longer counts
+      for the plain one there (two in the list). Tiers page: diagram and text. Tests: layout and family with the real tiers.
 - [ ] **3.77 Hosted deploy pipeline** (2026-11-15). Second workflow/host integration for the hosted edition (Cloudflare Pages or Netlify), `VITE_BASE` for the root path, SPA fallback, env + redirect URLs documented. Needs the user's host account; re-check the host's current terms. Sonnet high.
       Tests: `edition.test.ts` for `VITE_BASE`, bundle grep (community build has no Supabase URL / donate URL, hosted has
       both), e2e smoke on the hosted preview build (served from `/`, deep link to /settings works). Manual: open the

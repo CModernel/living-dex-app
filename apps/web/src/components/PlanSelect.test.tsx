@@ -23,7 +23,7 @@ test('decided: shows the current plan', () => {
 test('lists only the tier itself and bigger tiers containing it, smallest first with their total (3.107); changing calls onPlan', () => {
   const onPlan = vi.fn()
   render(<PlanSelect sets={sets} tier="final-form" layoutTier="final-form" onPlan={onPlan} />)
-  // Living Lite does not contain c, so it is never offered (the floette case in real data).
+  // Living Lite does not contain c, so it is never offered (in real data: Final Form Full and Living Lite).
   expect(optionTexts()).toEqual(['Final Form (same as tier)', 'Living Form (3 Pokémon)', 'Living Form Full (4 Pokémon)'])
   fireEvent.change(screen.getByRole('combobox', { name: 'Plan' }), { target: { value: 'living-form' } })
   expect(onPlan).toHaveBeenCalledWith('living-form')

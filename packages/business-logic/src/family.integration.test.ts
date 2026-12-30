@@ -212,6 +212,7 @@ test('two specimens for one evolution: only one of them counts, the other is jus
 
 test('known cases that must not count', () => {
   const never = (id: TierId, owned: string, target: string) => assert.ok(!covers(id, owned).includes(target), `${id}: ${owned} counts for ${target}`)
+  for (const color of ['red', 'yellow', 'orange', 'blue', 'white']) never('living-lite', `floette-${color}`, 'floette-eternal')
   for (const id of ['final-form', 'final-form-full'] as const) {
     for (const color of ['red', 'yellow', 'orange', 'blue', 'white']) {
       for (const species of ['flabebe', 'floette', 'florges']) never(id, `${species}-${color}`, 'floette-eternal')
@@ -221,6 +222,10 @@ test('known cases that must not count', () => {
     never(id, 'farfetchd', 'sirfetchd')
     never(id, 'ursaring', 'ursaluna-bloodmoon')
   }
+  // Living Lite asks for two Floette, the plain one and the Eternal Flower (3.108): another color is neither of them.
+  assert.deepEqual(covers('living-lite', 'floette-blue'), ['flabebe-red', 'florges-red'])
+  assert.deepEqual(covers('living-lite', 'floette-eternal'), [])
+  assert.ok(covers('living-lite', 'flabebe-red').includes('floette-red'))
   for (const slug of ['basculin-white-striped', 'basculegion-male', 'basculegion-female']) {
     never('final-form-full', slug, 'basculin-red-striped')
     never('final-form-full', slug, 'basculin-blue-striped')

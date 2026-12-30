@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
+import { TIERS } from '@cmodernel/living-dex-tiers'
 import type { PokemonEntry } from './data.js'
 import {
   coversTier,
@@ -19,7 +21,8 @@ import {
 const e = (slug: string, sortIndex: number, tags: string[] = []) => ({ slug, sortIndex, tags }) as unknown as PokemonEntry & { tags: string[] }
 const has = (tag: string) => (x: PokemonEntry) => (x as unknown as { tags: string[] }).tags.includes(tag)
 
-// Mirrors the real containment, including the "floette" case: in final-form but not in living-lite.
+// Like the real tiers, plus a "floette" that is in final-form but not in living-lite (the real one was, until 3.108): one
+// entry is enough for a tier not to hold another. The real containment is checked at the end.
 const entries = [
   e('a', 0, ['lf', 'lite', 'ff', 'f']),
   e('b', 1, ['lf', 'lite']),
@@ -132,4 +135,15 @@ test('layoutBoxes groups the layout order per box and agrees with layoutPosition
   boxes.forEach((box, b) => box.forEach((slug, s) => assert.deepEqual(pos.get(slug), { box: b + 1, slot: s + 1 })))
   assert.deepEqual(layoutBoxes(entries, predicates['living-form'], 2), [['a', 'b'], ['floette', 'form']])
   assert.deepEqual(layoutBoxes([], () => true), [])
+})
+
+test('with the real tiers, Final Form can grow into any other, Living Lite included (3.108)', () => {
+  const url = new URL('../../../../living-dex-organizer/data/v1/living-form-full-data.json', import.meta.url)
+  const all = Object.values((JSON.parse(readFileSync(url, 'utf8')) as { pokemon: Record<string, PokemonEntry> }).pokemon)
+  const real = tierSlugSets(all, Object.fromEntries(Object.entries(TIERS).map(([id, t]) => [id, t.predicate])) as typeof predicates)
+  assert.deepEqual(planOptions(real, 'final-form').map((o) => [o.tier, o.total]), [
+    ['final-form-full', 716], ['living-lite', 1082], ['living-form', 1284], ['living-form-full', 1387],
+  ])
+  assert.deepEqual(validTargets(real, 'final-form-full'), ['living-form', 'living-form-full'])
+  assert.deepEqual(validTargets(real, 'living-lite'), ['living-form', 'living-form-full'])
 })
