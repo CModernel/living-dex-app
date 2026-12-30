@@ -43,10 +43,11 @@ export async function mockNetwork(page: Page) {
 // entries, so Living Form has nothing bigger: its box plan is decided at once (no banner).
 export async function startList(page: Page) {
   // 3.64: with no list the app starts on the dashboard; its button opens the tier picker (unless a test already did).
-  const picker = page.getByRole('region', { name: 'Choose what to collect' })
-  const create = page.getByRole('button', { name: 'Create your first list' })
-  if (!(await picker.isVisible()) && (await create.isVisible())) await create.click()
-  await page.getByRole('region', { name: 'Choose what to collect' }).getByRole('button', { name: 'Living Form', exact: true }).click()
+  // Home shows the picker too for an instant before going there, so only the one in the dialog is waited for.
+  const dialog = page.getByRole('dialog', { name: 'Create your first list' })
+  await expect(page.getByRole('button', { name: 'Create your first list' })).toBeVisible()
+  if (!(await dialog.isVisible())) await page.getByRole('button', { name: 'Create your first list' }).click()
+  await dialog.getByRole('button', { name: 'Living Form', exact: true }).click()
   await expect(page.getByText('Mon 1', { exact: true })).toBeVisible()
 }
 

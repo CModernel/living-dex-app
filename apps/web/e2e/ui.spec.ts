@@ -56,7 +56,7 @@ test('the obtained-from button opens a picker of colored game chips and tags a g
   await button.click()
   const picker = page.getByRole('dialog', { name: /^(Obtained from — )?Mon 1$/ })
   // 3.101: on a phone it is the Pokémon's sheet, not the small picker.
-  await expect(picker).toHaveAccessibleName(info.project.name === 'mobile' ? 'Mon 1' : /Obtained from/)
+  await expect(picker).toHaveAccessibleName(info.project.use.hasTouch ? 'Mon 1' : /Obtained from/)
   await expect(picker.getByText('Gen 1')).toBeVisible()
   await picker.getByTitle('Red', { exact: true }).click()
   // Pokémon GO (3.46) sits in its own "Mobile" group after the generations.
@@ -121,7 +121,7 @@ test('search and the Owned bar stay visible while scrolling and the search filte
   await page.evaluate(() => window.scrollTo(0, 0))
   const search = page.getByRole('searchbox', { name: 'Search Pokémon' })
   const bar = page.getByRole('progressbar', { name: 'Owned progress' })
-  await page.mouse.wheel(0, 1500)
+  await page.evaluate(() => window.scrollBy(0, 1500))
   await expect(search).toBeInViewport()
   await expect(bar).toBeInViewport()
   const searchBottom = (await search.boundingBox())!.y + (await search.boundingBox())!.height
@@ -136,7 +136,7 @@ test('search and the Owned bar stay visible while scrolling and the search filte
 // 3.31: desktop folds the sidebar to a rail; phone shows an accordion header, closed by default.
 test('the sidebar folds to a rail on desktop and is an accordion on a phone', async ({ page }, testInfo) => {
   const list = page.getByRole('button', { name: 'Actions for My Living Dex' })
-  if (testInfo.project.name === 'mobile') {
+  if (testInfo.project.use.hasTouch) {
     await expect(list).toBeHidden()
     await page.getByRole('button', { name: /^Lists · My Living Dex/ }).click()
     await expect(list).toBeVisible()
@@ -261,7 +261,7 @@ test('nothing sits under the phone status bar, at the top or scrolled', async ({
   await page.addStyleTag({ content: ':root { --safe-top: 59px !important; }' })
   const top = async (target: Locator) => (await target.boundingBox())!.y
   expect(await top(page.getByRole('link', { name: 'Living Dex', exact: true }))).toBeGreaterThanOrEqual(59)
-  await page.mouse.wheel(0, 1200)
+  await page.evaluate(() => window.scrollBy(0, 1200))
   const search = page.getByRole('searchbox')
   await expect.poll(async () => Math.round(await top(search))).toBeLessThan(80)
   expect(await top(search)).toBeGreaterThanOrEqual(59)

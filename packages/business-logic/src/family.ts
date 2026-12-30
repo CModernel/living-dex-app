@@ -32,13 +32,20 @@ export function familyIndex(dataset: PokemonDataset, inTier: ReadonlySet<string>
     species.set(speciesKey(e), [...(species.get(speciesKey(e)) ?? []), e])
   }
 
-  // A tier that keeps one entry per species takes any form of it: Unown B stands for Unown.
+  const normalForm = (e: PokemonEntry) => {
+    const forms = species.get(speciesKey(e))!
+    return forms.find((f) => !f.isGenderVariant && !f.isAlternateForm) ?? forms.find((f) => !f.isGenderVariant) ?? forms[0]
+  }
+
+  // A list that wants one of a species takes any form of it (Unown B for Unown), but only when the one it keeps is the
+  // normal form: Final Form's only Floette is the Eternal Flower, which no other Floette can become. With several in the
+  // list there is no telling which one another form would be (Basculin).
   const standIn = (slug: string): string | undefined => {
     if (inTier.has(slug)) return slug
     const entry = entries.get(slug)
     if (!entry) return undefined
     const kept = species.get(speciesKey(entry))!.filter((e) => inTier.has(e.slug))
-    return (kept.length === 1 ? kept[0] : kept.find((e) => !e.isAlternateForm && !e.isGenderVariant))?.slug
+    return kept.length === 1 && kept[0] === normalForm(entry) ? kept[0].slug : undefined
   }
   const targets = (slugs: readonly string[]) => [...new Set(slugs.map(standIn).filter((s) => s !== undefined))]
 
@@ -59,9 +66,8 @@ export function familyIndex(dataset: PokemonDataset, inTier: ReadonlySet<string>
     if (inTier.has(e.slug)) continue
     const own = reach(e.slug)
     if (own.length === 0) continue
-    const forms = species.get(speciesKey(e))!
-    const base = forms.find((f) => !f.isGenderVariant && !f.isAlternateForm) ?? forms.find((f) => !f.isGenderVariant) ?? forms[0]
-    const extra = base === e || (!e.isGenderVariant && own.some((t) => !reach(base.slug).includes(t)))
+    const base = normalForm(e)
+    const extra = base === e || own.some((t) => !reach(base.slug).includes(t))
     if (extra) rows.add(e.slug)
   }
   return { gives, becomes, rows, tier: inTier, entries }

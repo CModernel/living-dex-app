@@ -984,7 +984,11 @@ even if the `3.X` task order below does.
       evolving or breeding one you own (with a Ditto) counts as an alternative, in amber ("via Ivysaur"), apart from what is
       owned: `320 / 604 owned · +45 via family`. The table adds the relatives as grey rows; in the grid they are in the
       sheet ("Family"). Trophies and "complete!" stay owned only. Computed in `business-logic/src/family.ts`; the rules and
-      exceptions are data in the organizer (`docs/EVOLUTION-FAMILIES.md`). Tests: family, progress, HomePage, BoxGrid, e2e family.
+      exceptions are data in the organizer (`docs/EVOLUTION-FAMILIES.md`). Reviewed against the real data: another form only
+      stands for its species when the list wants one and it is the normal form, so a plain Pikachu never counts for a cap one
+      and no Floette for the Eternal Flower. Tests: `family.integration` (5 tiers x 1387 entries, random collections),
+      `HomePage.family`, `PokemonSheet`, e2e `family` + `family-real` (also in Safari's engine: project `iphone`,
+      `E2E_IPHONE=all` for the whole suite). The deploy now runs the organizer's, business-logic's and the web's tests first.
 - [ ] **3.77 Hosted deploy pipeline** (2026-11-15). Second workflow/host integration for the hosted edition (Cloudflare Pages or Netlify), `VITE_BASE` for the root path, SPA fallback, env + redirect URLs documented. Needs the user's host account; re-check the host's current terms. Sonnet high.
       Tests: `edition.test.ts` for `VITE_BASE`, bundle grep (community build has no Supabase URL / donate URL, hosted has
       both), e2e smoke on the hosted preview build (served from `/`, deep link to /settings works). Manual: open the

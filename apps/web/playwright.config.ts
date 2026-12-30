@@ -1,4 +1,4 @@
-import { defineConfig } from '@playwright/test'
+import { defineConfig, devices } from '@playwright/test'
 
 // UI tests in a real browser. Not part of `npm test` (Vitest); run with `npm run test:e2e`.
 // Browser: by default Playwright's own Chromium (`npx playwright install chromium`). To reuse a
@@ -38,6 +38,14 @@ export default defineConfig({
   projects: [
     { name: 'desktop', testIgnore: /(pwa|sync)\.spec\.ts/, use: { viewport: { width: 1280, height: 800 } } },
     { name: 'mobile', testIgnore: /(pwa|sync)\.spec\.ts/, use: { viewport: { width: 375, height: 812 }, hasTouch: true } },
+    // Safari's engine, on an iPhone's screen (`npx playwright install webkit`). Only the family by default (3.104);
+    // E2E_IPHONE=all runs everything with it.
+    {
+      name: 'iphone',
+      testMatch: process.env.E2E_IPHONE === 'all' ? /\.spec\.ts$/ : /family.*\.spec\.ts/,
+      testIgnore: /(pwa|sync)\.spec\.ts/,
+      use: { ...devices['iPhone 15'], launchOptions: {} },
+    },
     { name: 'sync', testMatch: /sync\.spec\.ts/, use: { baseURL: syncUrl, viewport: { width: 1280, height: 800 } } },
     { name: 'pwa', testMatch: /pwa\.spec\.ts/, use: { baseURL: previewUrl, viewport: { width: 1280, height: 800 } } },
   ],

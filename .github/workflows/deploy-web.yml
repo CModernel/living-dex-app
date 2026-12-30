@@ -47,6 +47,16 @@ jobs:
         working-directory: living-dex-app
         run: npm ci
 
+      # Nothing is published unless the data and the app pass their tests (3.104). The browser tests (Playwright) are run
+      # by hand before pushing: they need more time and a real browser.
+      - name: Test the dataset
+        working-directory: living-dex-organizer
+        run: npm test && npm run verify
+
+      - name: Test the app
+        working-directory: living-dex-app
+        run: npm run test -w packages/business-logic && npm run test -w apps/web
+
       - name: Build web app
         working-directory: living-dex-app
         run: npm run build:web

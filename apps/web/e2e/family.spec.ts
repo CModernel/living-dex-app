@@ -21,7 +21,7 @@ test('count the evolution family: table, grid and sheet', async ({ page }, info)
     localStorage.setItem('living-dex:user-state', JSON.stringify(state))
   })
   await page.reload()
-  const press = (target: ReturnType<typeof page.getByRole>) => (info.project.name === 'mobile' ? target.tap() : target.click())
+  const press = (target: ReturnType<typeof page.getByRole>) => (info.project.use.hasTouch ? target.tap() : target.click())
   const progress = page.getByText(/^\d+ \/ \d+ owned/)
 
   await expect(page.getByText('Mon 2', { exact: true })).toBeVisible()

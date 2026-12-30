@@ -179,12 +179,12 @@ test('tiers: createNewList stores them, updateList changes them, cloneList overr
 })
 
 test('cloneList copies the per-list settings without sharing them (3.36)', async () => {
-  seedState([testList('1', 'Dex', { settings: { viewMode: 'grid', excludedGameIds: ['red'] } })])
+  seedState([testList('1', 'Dex', { settings: { viewMode: 'grid', excludedGameIds: ['red'], countFamily: true } })])
   const { result } = renderHook(() => useLists(), { wrapper: UserStateProvider })
   await waitFor(() => expect(result.current.lists).toHaveLength(1))
   act(() => result.current.cloneList('1'))
   await waitFor(() => expect(result.current.lists).toHaveLength(2))
   const [src, copy] = result.current.lists
-  expect(copy.settings).toEqual({ viewMode: 'grid', excludedGameIds: ['red'] })
+  expect(copy.settings).toEqual({ viewMode: 'grid', excludedGameIds: ['red'], countFamily: true })
   expect(copy.settings!.excludedGameIds).not.toBe(src.settings!.excludedGameIds)
 })

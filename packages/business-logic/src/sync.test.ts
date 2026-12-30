@@ -148,3 +148,10 @@ test('sameList ignores owned order and key order, not content', () => {
   assert.ok(!sameList(list('a'), null))
   assert.ok(sameList(null, undefined))
 })
+
+test('syncLists: counting the family reaches the other devices, and never as owned Pokémon (3.104)', () => {
+  const base = list('a', { ownedIds: ['ivysaur'] })
+  const { lists } = syncLists({ a: base }, { a: base }, { a: { ...base, settings: { countFamily: true } } })
+  assert.deepEqual(lists.a.settings, { countFamily: true })
+  assert.deepEqual(lists.a.ownedIds, ['ivysaur'])
+})

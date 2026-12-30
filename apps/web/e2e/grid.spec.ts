@@ -114,7 +114,7 @@ test('grid: own a Pokémon outside the tier and tag its game', async ({ page }, 
   const strip = box.getByRole('button', { name: 'Obtained from games for Mon 1', exact: true })
   await expect(strip).toHaveCount(0) // 3.95: no game yet, so nothing on the tile
   // On a phone everything is a tap: nothing here may depend on hover.
-  const press = (target: Locator) => (info.project.name === 'mobile' ? target.tap() : target.click())
+  const press = (target: Locator) => (info.project.use.hasTouch ? target.tap() : target.click())
   // 3.95: a right click opens the Pokémon's sheet (Playwright sends the same event a real one does).
   const tile = box.getByRole('button', { name: 'Mark Mon 1 as owned (outside your tier)' })
   await tile.click({ button: 'right' })
@@ -133,8 +133,9 @@ test('grid: own a Pokémon outside the tier and tag its game', async ({ page }, 
 })
 
 // 3.93: holding a Pokémon opens its sheet on a touchscreen device, with a finger or a mouse, and never marks it.
-test('holding a Pokémon opens its sheet on touch devices only', async ({ page }, info) => {
-  const mobile = info.project.name === 'mobile'
+test('holding a Pokémon opens its sheet on touch devices only', async ({ page, browserName }, info) => {
+  test.skip(browserName === 'webkit', 'its touches are sent through Chromium')
+  const mobile = !!info.project.use.hasTouch
   await mockNetwork(page)
   const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4.5" fill="#e8472b"/></svg>'
   await page.route(/example\.invalid/, (route) => route.fulfill({ contentType: 'image/svg+xml', body: svg }))

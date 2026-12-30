@@ -92,6 +92,7 @@ body::before {
   /* 3.104: the checkbox of a Pokémon that is not owned but counts through its family: an amber tick. */
   .family-tick {
     appearance: none;
+    flex-shrink: 0; /* like the real ones, in a narrow column */
     width: 13px;
     height: 13px;
     border-radius: 2.5px;

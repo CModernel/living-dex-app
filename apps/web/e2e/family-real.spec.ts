@@ -1,0 +1,193 @@
+import { expect, test, type Locator, type Page } from '@playwright/test'
+import { DEFAULT_USER_STATE, familyCoverage, familyIndex, type ListSettings, type PokemonDataset, type TierId } from '@living-dex/business-logic'
+import { TIERS } from '@cmodernel/living-dex-tiers'
+import { readFileSync } from 'node:fs'
+
+// Big pages: loading them takes its time on a busy machine.
+test.describe.configure({ timeout: 60_000 })
+
+// 3.104 with the 1387 real Pokémon, as the app gets them (public/data, written by `npm run data`). family.spec.ts has
+// the small made-up families; the rules themselves are tested in business-logic and in the organizer.
+const dataset = JSON.parse(readFileSync('public/data/v2/living-form-full-data.json', 'utf8')) as PokemonDataset
+const all = Object.values(dataset.pokemon)
+const nameOf = (slug: string) => dataset.pokemon[slug].name
+
+type Start = { tier?: TierId; layoutTier?: TierId; ownedIds?: string[]; settings?: ListSettings; darkMode?: 'light' | 'dark' }
+async function open(page: Page, { tier = 'final-form', layoutTier = tier, ownedIds = [], settings, darkMode = 'light' }: Start) {
+  const list = {
+    id: 'real', name: 'Real', createdAt: '2026-01-01T00:00:00.000Z', dataVersion: 'v1', variant: 'normal', filter: {},
+    tier, layoutTier, ownedIds, settings: { countFamily: true, ...settings },
+  }
+  const state = { ...DEFAULT_USER_STATE, lists: { real: list }, activeListId: 'real', preferences: { ...DEFAULT_USER_STATE.preferences, darkMode } }
+  await page.route(/\.(png|gif|webp)(\?.*)?$/, (route) => route.abort())
+  // A page of the same site without the app running, so it can't write its own state over this one.
+  await page.goto('./manifest.webmanifest')
+  await page.evaluate((s) => localStorage.setItem('living-dex:user-state', JSON.stringify(s)), state)
+  await page.goto('./')
+  await expect(progress(page)).toBeVisible({ timeout: 20_000 }) // 1387 rows
+}
+const progress = (page: Page) => page.getByText(/^\d+ \/ \d+ owned/)
+const tick = (page: Page, slug: string) => page.getByRole('checkbox', { name: `Mark ${nameOf(slug)} as owned`, exact: true })
+const rowOf = (page: Page, slug: string) => page.locator(`tr[data-press-slug="${slug}"]`)
+const tile = (page: Page, slug: string) => page.locator(`[data-press-slug="${slug}"]`).getByRole('button').first()
+const press = (target: Locator) => (test.info().project.use.hasTouch ? target.tap() : target.click())
+
+/** Everything on screen marked as "via" something, read from the page in one go. */
+const marked = (page: Page, view: 'table' | 'grid') =>
+  page.evaluate(
+    (selector) =>
+      [...document.querySelectorAll(selector)]
+        .filter((el) => /^Counts via|· via /.test(el.getAttribute('title') ?? ''))
+        .map((el) => el.closest('[data-press-slug]')!.getAttribute('data-press-slug')!)
+        .sort(),
+    view === 'table' ? 'tr[data-press-slug] input' : 'div[data-press-slug] button',
+  )
+
+const CASES: { owned: string[]; tier?: TierId; gives: string[] }[] = [
+  { owned: ['ivysaur'], gives: ['venusaur'] },
+  { owned: ['venusaur-f'], gives: ['venusaur'] },
+  { owned: ['pichu'], gives: ['raichu'] }, // not the Alolan one
+  { owned: ['pikachu-alola-cap'], gives: [] },
+  { owned: ['pikachu-alola-cap'], tier: 'living-lite', gives: ['pikachu'] },
+  // A list with the caps wants each one: the plain Pikachu doesn't count for them, nor they for each other.
+  { owned: ['pikachu', 'pikachu-hoenn-cap'], tier: 'living-form', gives: ['pichu', 'raichu'] },
+  { owned: ['eevee'], gives: ['vaporeon', 'jolteon', 'flareon', 'espeon', 'umbreon', 'leafeon', 'glaceon', 'sylveon'] },
+  { owned: ['vaporeon'], gives: ['jolteon', 'flareon', 'espeon', 'umbreon', 'leafeon', 'glaceon', 'sylveon'] },
+  { owned: ['cosmog'], gives: ['solgaleo'] },
+  { owned: ['cosmog', 'cosmoem'], gives: ['solgaleo', 'lunala'] },
+  { owned: ['flabebe-red', 'floette-blue'], gives: ['florges-red'] }, // not the Eternal Flower
+  { owned: ['ursaring'], gives: ['ursaluna'] },
+  { owned: ['meltan'], gives: ['melmetal'] },
+  { owned: ['farfetchd-galar'], gives: ['sirfetchd'] },
+  { owned: ['basculin-white-striped'], tier: 'final-form-full', gives: ['basculegion-male'] },
+  { owned: ['basculin-blue-striped'], tier: 'living-lite', gives: [] },
+]
+test('each real family marks exactly what it gives', async ({ page }) => {
+  test.setTimeout(120_000)
+  for (const { owned, tier, gives } of CASES) {
+    await open(page, { tier, ownedIds: owned })
+    expect(await marked(page, 'table'), owned.join(' + ')).toEqual([...gives].sort())
+    await expect(progress(page)).toContainText(`+${gives.length} via family`)
+  }
+})
+
+for (const tier of Object.keys(TIERS) as TierId[]) {
+  test(`${tier}: a big collection shows the same in the table and in the grid as the rules say`, async ({ page }) => {
+    const ownedIds = all.filter((e, i) => (i * 7919) % 11 === 0 || (e.evolvesTo && i % 2)).map((e) => e.slug)
+    const inTier = new Set(all.filter(TIERS[tier].predicate).map((e) => e.slug))
+    const coverage = familyCoverage(familyIndex(dataset, inTier), new Set(ownedIds))
+    const expected = [...coverage.keys()].sort()
+    expect(expected.length).toBeGreaterThan(50)
+    await open(page, { tier, ownedIds })
+    expect(await marked(page, 'table')).toEqual(expected)
+    const ownedInTier = ownedIds.filter((slug) => inTier.has(slug)).length
+    await expect(progress(page)).toHaveText(`${ownedInTier} / ${inTier.size} owned · +${expected.length} via family`)
+    await page.getByRole('button', { name: 'Switch to grid view' }).click()
+    await expect(page.getByRole('region', { name: 'Box 1', exact: true })).toBeVisible()
+    expect(await marked(page, 'grid')).toEqual(expected)
+    await expect(progress(page)).toHaveText(`${ownedInTier} / ${inTier.size} owned · +${expected.length} via family`)
+  })
+}
+
+test('marking and unmarking by hand, a reload, and the checkbox off', async ({ page }) => {
+  await open(page, {})
+  await press(tick(page, 'bulbasaur'))
+  await expect(rowOf(page, 'venusaur')).toContainText('via Bulbasaur')
+  await press(tick(page, 'venusaur'))
+  await expect(tick(page, 'venusaur')).toBeChecked()
+  await expect(rowOf(page, 'venusaur')).not.toContainText('via')
+  await press(tick(page, 'venusaur'))
+  await expect(rowOf(page, 'venusaur')).toContainText('via Bulbasaur')
+  await page.reload()
+  await expect(rowOf(page, 'venusaur')).toContainText('via Bulbasaur')
+  await expect(tick(page, 'venusaur')).not.toBeChecked()
+  await press(page.getByRole('checkbox', { name: 'Count evolution family' }))
+  await expect(rowOf(page, 'bulbasaur')).toHaveCount(0)
+  await expect(progress(page)).toHaveText('0 / 604 owned')
+  await page.reload()
+  await expect(progress(page)).toHaveText('0 / 604 owned')
+})
+
+test('the sheet: marking Eevee there turns its whole family amber', async ({ page }) => {
+  await open(page, { settings: { viewMode: 'grid' } })
+  await tile(page, 'umbreon').scrollIntoViewIfNeeded()
+  await tile(page, 'umbreon').click({ button: 'right' })
+  const sheet = page.getByRole('dialog', { name: 'Umbreon' })
+  const family = sheet.getByRole('region', { name: 'Family' })
+  await expect(family.getByRole('button')).toHaveCount(8)
+  await press(family.getByRole('button', { name: 'Mark Eevee as owned' }))
+  await expect(sheet.getByText('Counts via Eevee')).toBeVisible()
+  await expect(family.getByRole('button', { name: 'Mark Eevee as owned' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(family.getByRole('button', { name: 'Mark Sylveon as owned' })).toHaveAttribute('aria-pressed', 'false')
+  await page.screenshot({ path: `e2e/results/family-real-sheet-${test.info().project.name}.png` })
+  await page.keyboard.press('Escape')
+  await expect(tile(page, 'umbreon')).toHaveAccessibleName('Mark Umbreon as owned (via Eevee)')
+})
+
+test('everything works with the keyboard alone', async ({ page }) => {
+  await open(page, { settings: { countFamily: false } })
+  await page.getByRole('checkbox', { name: 'Count evolution family' }).focus()
+  await page.keyboard.press('Space')
+  await expect(rowOf(page, 'ivysaur')).toBeVisible()
+  await tick(page, 'ivysaur').focus()
+  await page.keyboard.press('Space')
+  await expect(tick(page, 'ivysaur')).toBeChecked()
+  await expect(rowOf(page, 'venusaur')).toContainText('via Ivysaur')
+})
+
+for (const darkMode of ['light', 'dark'] as const) {
+  test(`${darkMode}: amber is told apart from owned, and its text can be read`, async ({ page }) => {
+    await open(page, { darkMode, ownedIds: ['ivysaur', 'charizard'] })
+    const look = await page.evaluate(() => {
+      const canvas = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!
+      // Paints the colours one over the other, so transparent ones come out as they are seen.
+      const seen = (...colors: string[]) => {
+        canvas.clearRect(0, 0, 1, 1)
+        for (const color of colors) {
+          canvas.fillStyle = color
+          canvas.fillRect(0, 0, 1, 1)
+        }
+        return [...canvas.getImageData(0, 0, 1, 1).data].slice(0, 3)
+      }
+      const backgrounds = (el: Element | null): string[] => (el ? [...backgrounds(el.parentElement), getComputedStyle(el).backgroundColor] : ['white'])
+      const light = (rgb: number[]) => {
+        const [r, g, b] = rgb.map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4))
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b
+      }
+      const contrast = (el: Element) => {
+        const back = backgrounds(el)
+        const [a, b] = [light(seen(...back)), light(seen(...back, getComputedStyle(el).color))].sort((x, y) => y - x)
+        return (a + 0.05) / (b + 0.05)
+      }
+      const row = (slug: string) => document.querySelector(`tr[data-press-slug="${slug}"]`)!
+      const withText = (root: Element, text: RegExp) => [...root.querySelectorAll('*')].filter((el) => text.test(el.textContent!)).at(-1)!
+      return {
+        covered: seen(...backgrounds(row('venusaur'))),
+        owned: seen(...backgrounds(row('charizard'))),
+        plain: seen(...backgrounds(row('blastoise'))),
+        via: contrast(withText(row('venusaur'), /via Ivysaur/)),
+        progress: contrast(withText(document.body, /via family/)),
+      }
+    })
+    const apart = (a: number[], b: number[]) => Math.max(...a.map((v, i) => Math.abs(v - b[i])))
+    expect(apart(look.covered, look.owned)).toBeGreaterThan(15)
+    expect(apart(look.covered, look.plain)).toBeGreaterThan(15)
+    expect(look.via).toBeGreaterThan(4.5)
+    expect(look.progress).toBeGreaterThan(4.5)
+    await page.screenshot({ path: `e2e/results/family-real-${darkMode}-${test.info().project.name}.png` })
+  })
+}
+
+test('on the narrowest phone nothing sticks out', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  // The longest texts: hundreds owned and hundreds more through the family.
+  const ownedIds = all.filter((_, i) => i % 3 === 0).map((e) => e.slug)
+  for (const viewMode of ['table', 'grid'] as const) {
+    await open(page, { ownedIds, settings: { viewMode } })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+    const box = (await progress(page).boundingBox())!
+    expect(box.x).toBeGreaterThanOrEqual(0)
+    expect(box.x + box.width).toBeLessThanOrEqual(320)
+  }
+  await page.screenshot({ path: `e2e/results/family-real-320-${test.info().project.name}.png` })
+})
