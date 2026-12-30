@@ -1037,6 +1037,11 @@ even if the `3.X` task order below does.
 - [x] **3.115 Dashboard and Lists on one page** ✅ **Done 2026-12-30.** The menu has one "Dashboard" link; the page has two
       tabs, Overview (`/dashboard`) and Lists (`/lists`). Each keeps its address, so old links, reload and Back work.
       `DashboardLayout.tsx` holds the title and the tabs. Tests: AppRoutes, Layout, DashboardPage, e2e `dashboard`.
+- [x] **3.116 Owned filter** ✅ **Done 2026-12-30.** An "Owned" button on Home, beside Filters: only what you own, or only
+      what you obtained in the games you pick (the tags of 3.7b, not the availability); with several, any or all of them.
+      It works like the search: the table hides the rest, the grid dims it, and progress and trophies do not move. A line
+      says what is shown, with "Show all". Not saved, and only for the list it was set in. `ownedFilter.ts`,
+      `OwnedFilterMenu.tsx`. Tests: ownedFilter, OwnedFilterMenu, HomePage.owned, e2e `ui`.
 - [ ] **3.77 Hosted deploy pipeline** (2026-11-15). Second workflow/host integration for the hosted edition (Cloudflare Pages or Netlify), `VITE_BASE` for the root path, SPA fallback, env + redirect URLs documented. Needs the user's host account; re-check the host's current terms. Sonnet high.
       Tests: `edition.test.ts` for `VITE_BASE`, bundle grep (community build has no Supabase URL / donate URL, hosted has
       both), e2e smoke on the hosted preview build (served from `/`, deep link to /settings works). Manual: open the

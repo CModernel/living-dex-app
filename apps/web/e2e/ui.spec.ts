@@ -277,6 +277,55 @@ test('Filters opens right under its button and every game in it can be reached',
   expect(await bottom()).toBeLessThanOrEqual(await page.evaluate(() => window.innerHeight))
 })
 
+// 3.116: with a third button, Filters wrapped below on a narrow phone and an open menu covered it.
+test('the toolbar menus stay on one line, so each can be opened from another', async ({ page }) => {
+  for (const width of [320, 360, 390, 768]) {
+    await page.setViewportSize({ width, height: 800 })
+    for (const name of ['Columns', 'Owned', 'Filters', 'Columns']) {
+      await page.locator('summary', { hasText: name }).click({ timeout: 5000 })
+      await expect(page.locator('details[open] > summary')).toHaveText([name])
+      const panel = (await page.locator('details[open] > div').boundingBox())!
+      expect(panel.x, `${name} at ${width}`).toBeGreaterThanOrEqual(0)
+      expect(panel.x + panel.width, `${name} at ${width}`).toBeLessThanOrEqual(width)
+    }
+    await page.keyboard.press('Escape')
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), `${width}`).toBeLessThanOrEqual(0)
+  }
+})
+
+// 3.116
+test('the Owned filter shows only what was obtained in the picked games', async ({ page }, info) => {
+  await page.evaluate(() => {
+    const state = JSON.parse(localStorage.getItem('living-dex:user-state')!)
+    const [list] = Object.values<Record<string, unknown>>(state.lists)
+    Object.assign(list, { ownedIds: ['mon-1', 'mon-2', 'mon-3', 'mon-4'], ownedGames: { 'mon-1': ['yellow'], 'mon-2': ['yellow', 'gold'], 'mon-3': ['gold'] } })
+    localStorage.setItem('living-dex:user-state', JSON.stringify(state))
+  })
+  await page.reload()
+  const press = (target: Locator) => (info.project.use.hasTouch ? target.tap() : target.click())
+  const rows = page.locator('tbody tr')
+  await expect(rows).toHaveCount(40)
+  await press(page.locator('summary', { hasText: 'Owned' }))
+  const panel = page.locator('details[open] > div')
+  await press(panel.getByTitle('Yellow'))
+  await expect(rows).toHaveCount(2)
+  await press(panel.getByTitle('Gold'))
+  await expect(rows).toHaveCount(3)
+  await press(panel.getByText('All of these games'))
+  await expect(rows).toHaveCount(1)
+  const box = (await panel.boundingBox())!
+  expect(box.x).toBeGreaterThanOrEqual(0)
+  expect(box.x + box.width).toBeLessThanOrEqual(await page.evaluate(() => window.innerWidth))
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
+  await page.screenshot({ path: `e2e/results/owned-filter-${info.project.name}.png` })
+  await page.keyboard.press('Escape')
+  const note = page.getByRole('status').filter({ hasText: '1 obtained in Yellow and Gold' })
+  await expect(note).toBeInViewport({ ratio: 1 })
+  await expect(page.getByText('4 / 40 owned')).toBeVisible()
+  await press(note.getByRole('button', { name: 'Show all' }))
+  await expect(rows).toHaveCount(40)
+})
+
 test('a search with no results says so, inside the screen', async ({ page }) => {
   const width = await page.evaluate(() => window.innerWidth)
   await page.getByRole('searchbox').fill('a name that is long and that no Pokémon has at all')

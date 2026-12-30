@@ -1,4 +1,5 @@
 import {
+  EMPTY_OWNED_FILTER,
   GAMES,
   applyListFilter,
   matchesSearch,
@@ -19,9 +20,12 @@ import {
   layoutBoxes,
   layoutPositions,
   ownedFamilyForms,
+  ownedFilterMatches,
   ownedOutsideTier,
   planState,
+  taggedGames,
   validTargets,
+  type OwnedFilter,
   type PokemonEntry,
   type PokemonDataset,
 } from '@living-dex/business-logic'
@@ -70,6 +74,7 @@ import PlanSelect from '../components/PlanSelect'
 import SearchBar from '../components/SearchBar'
 import TierChangeDialog from '../components/TierChangeDialog'
 import TierPicker from '../components/TierPicker'
+import OwnedFilterMenu, { OwnedFilterNote } from '../components/OwnedFilterMenu'
 import OwnedProgress from '../components/OwnedProgress'
 import TrophiesPanel from '../components/TrophiesPanel'
 import TypeBadge from '../components/TypeBadge'
@@ -463,10 +468,15 @@ function HomePage() {
     if (!spritesOn && typeof caches !== 'undefined') void caches.delete('ld-sprites-v1').catch(() => {})
   }, [spritesOn])
   const [search, setSearch] = useState('')
-  // 3.53: Columns and Filters are mutually exclusive.
-  const [openMenu, setOpenMenu] = useState<'columns' | 'filters' | null>(null)
+  // 3.116: narrows what is shown, like the search, and is not saved either. It belongs to the list it was set in.
+  const [ownedPick, setOwnedPick] = useState<{ listId: string; filter: OwnedFilter } | null>(null)
+  const ownedFilter = ownedPick && ownedPick.listId === activeList?.id ? ownedPick.filter : EMPTY_OWNED_FILTER
+  const setOwnedFilter = (next: OwnedFilter) => activeList && setOwnedPick({ listId: activeList.id, filter: next })
+  const ownedMatches = useMemo(() => ownedFilterMatches(activeList, ownedFilter), [activeList, ownedFilter])
+  // 3.53: Columns, Owned and Filters are mutually exclusive.
+  const [openMenu, setOpenMenu] = useState<'columns' | 'owned' | 'filters' | null>(null)
   // A menu closed by the other one opening must not clear the newly opened one, so closing only applies to itself.
-  const toggleMenu = (menu: 'columns' | 'filters', open: boolean) =>
+  const toggleMenu = (menu: 'columns' | 'owned' | 'filters', open: boolean) =>
     setOpenMenu((current) => (open ? menu : current === menu ? null : current))
   const { settings: listSettings, updateSettings } = useListSettings()
   const showFutureSlots = listSettings.showFutureSlots
@@ -583,21 +593,36 @@ function HomePage() {
   const trophyOwned = useMemo(() => unionOwned(Object.values(userState.lists)), [userState.lists])
   const trophies = useMemo(() => evaluateTrophies(trophyTiers, trophyOwned), [trophyTiers, trophyOwned])
   // 3.32: search only narrows what is displayed (progress, trophies and Box/Slot use `entries`).
-  const tableRows = useMemo(() => (search.trim() ? entries.filter((e) => matchesSearch(e, search)) : entries), [entries, search])
+  const tableRows = useMemo(() => {
+    if (!search.trim() && !ownedMatches) return entries
+    return entries.filter((e) => (!search.trim() || matchesSearch(e, search)) && (!ownedMatches || ownedMatches.has(e.slug)))
+  }, [entries, search, ownedMatches])
   const searchMatches = useMemo(() => {
     if (!dataset || !search.trim()) return null
     return new Set(Object.values(dataset.pokemon).filter((e) => matchesSearch(e, search)).map((e) => e.slug))
   }, [dataset, search])
+  // What the grid leaves undimmed: the search and the owned filter together.
+  const gridMatches = useMemo(
+    () => (searchMatches && ownedMatches ? new Set([...searchMatches].filter((slug) => ownedMatches.has(slug))) : (searchMatches ?? ownedMatches)),
+    [searchMatches, ownedMatches],
+  )
+  // How many of the owned filter this view can show, before the search.
+  const ownedShown = useMemo(() => {
+    if (!ownedMatches) return 0
+    const shown =
+      viewMode === 'grid' ? boxes.flat().filter((slug) => visibleInTier.has(slug) || !tierSets?.[tierId].has(slug)) : entries.map((e) => e.slug)
+    return shown.filter((slug) => ownedMatches.has(slug)).length
+  }, [ownedMatches, viewMode, boxes, visibleInTier, tierSets, tierId, entries])
   // 3.106: a search that shows nothing says why. Nothing to say about the grid while its plan is undecided (no boxes yet).
   const searchMissing = useMemo(() => {
     if (!searchMatches || (viewMode === 'grid' && !decided)) return null
     if (searchMatches.size === 0) return 'none'
     const shown =
       viewMode === 'grid'
-        ? boxes.some((box) => box.some((slug) => searchMatches.has(slug) && (visibleInTier.has(slug) || !tierSets?.[tierId].has(slug))))
+        ? boxes.some((box) => box.some((slug) => gridMatches?.has(slug) && (visibleInTier.has(slug) || !tierSets?.[tierId].has(slug))))
         : tableRows.length > 0
     return shown ? null : 'hidden'
-  }, [searchMatches, viewMode, decided, boxes, visibleInTier, tierSets, tierId, tableRows])
+  }, [searchMatches, gridMatches, viewMode, decided, boxes, visibleInTier, tierSets, tierId, tableRows])
   const entriesBySlug = useMemo(() => new Map(entries.map((entry) => [entry.slug, entry])), [entries])
 
   // 3.7b "obtained from" picker: which entry it's open for, and the element it's anchored to. No anchor = the Pokémon's
@@ -914,7 +939,7 @@ function HomePage() {
                 <h1 className="text-2xl font-semibold tracking-tight">Living Dex</h1>
                 <ViewToggle value={viewMode} onChange={setViewMode} />
               </div>
-              <div className="flex flex-wrap items-center gap-3">
+              <div className="flex flex-wrap items-center gap-2 sm:gap-3">
                 <label className="flex cursor-pointer items-center gap-1.5 text-sm">
                   <input
                     type="checkbox"
@@ -923,28 +948,38 @@ function HomePage() {
                   />
                   Show shiny
                 </label>
-                {viewMode === 'table' && <ColumnVisibilityMenu
-                    columns={hideableColumns}
-                    onReset={resetColumns}
-                    open={openMenu === 'columns'}
-                    onOpenChange={(o) => toggleMenu('columns', o)}
-                  />}
-                <FilterMenu
-                  open={openMenu === 'filters'}
-                  onOpenChange={(o) => toggleMenu('filters', o)}
-                  toggles={[
-                    { id: 'finalStageOnly', label: 'Final stage only', checked: activeFilter.filter.finalStageOnly, toggle: activeFilter.toggleFinalStageOnly },
-                    { id: 'regionalFormsOnly', label: 'Hide non-regional forms', hint: 'Keeps the usual Pokémon and the regional forms (Alola, Galar, Hisui, Paldea), and hides the other forms', checked: activeFilter.filter.regionalFormsOnly, toggle: activeFilter.toggleRegionalFormsOnly },
-                    { id: 'hideGenderVariants', label: 'Hide gender variants', checked: activeFilter.filter.hideGenderVariants, toggle: activeFilter.toggleHideGenderVariants },
-                    { id: 'hideInaccessible', label: 'Hide inaccessible', checked: activeFilter.filter.hideInaccessible, toggle: activeFilter.toggleHideInaccessible },
-                  ]}
-                  games={{
-                    options: GAMES.map((game) => ({ ...game, selected: selectedGameIds.includes(game.id) })),
-                    toggle: toggleGame,
-                    selectAll: selectAllGames,
-                    selectNone: selectNoGames,
-                  }}
-                />
+                {/* Always on one line: a button that wrapped below would be covered by the menu of another. */}
+                <div className="flex items-center gap-2 sm:gap-3">
+                  {viewMode === 'table' && <ColumnVisibilityMenu
+                      columns={hideableColumns}
+                      onReset={resetColumns}
+                      open={openMenu === 'columns'}
+                      onOpenChange={(o) => toggleMenu('columns', o)}
+                    />}
+                  <OwnedFilterMenu
+                    filter={ownedFilter}
+                    tagged={taggedGames(activeList)}
+                    onChange={setOwnedFilter}
+                    open={openMenu === 'owned'}
+                    onOpenChange={(o) => toggleMenu('owned', o)}
+                  />
+                  <FilterMenu
+                    open={openMenu === 'filters'}
+                    onOpenChange={(o) => toggleMenu('filters', o)}
+                    toggles={[
+                      { id: 'finalStageOnly', label: 'Final stage only', checked: activeFilter.filter.finalStageOnly, toggle: activeFilter.toggleFinalStageOnly },
+                      { id: 'regionalFormsOnly', label: 'Hide non-regional forms', hint: 'Keeps the usual Pokémon and the regional forms (Alola, Galar, Hisui, Paldea), and hides the other forms', checked: activeFilter.filter.regionalFormsOnly, toggle: activeFilter.toggleRegionalFormsOnly },
+                      { id: 'hideGenderVariants', label: 'Hide gender variants', checked: activeFilter.filter.hideGenderVariants, toggle: activeFilter.toggleHideGenderVariants },
+                      { id: 'hideInaccessible', label: 'Hide inaccessible', checked: activeFilter.filter.hideInaccessible, toggle: activeFilter.toggleHideInaccessible },
+                    ]}
+                    games={{
+                      options: GAMES.map((game) => ({ ...game, selected: selectedGameIds.includes(game.id) })),
+                      toggle: toggleGame,
+                      selectAll: selectAllGames,
+                      selectNone: selectNoGames,
+                    }}
+                  />
+                </div>
               </div>
             </div>
             {/* 3.19b: Tier and the box plan on one line. */}
@@ -1016,6 +1051,14 @@ function HomePage() {
             <div ref={stackRef} className="sticky top-[var(--safe-top)] z-30 -mx-1 mb-3 flex flex-col gap-2 bg-background px-1 pt-2 pb-1">
               <SearchBar value={search} onChange={setSearch} />
               <OwnedProgress progress={progress} />
+              {ownedMatches && (
+                <OwnedFilterNote
+                  filter={ownedFilter}
+                  shown={ownedShown}
+                  hidden={ownedMatches.size - ownedShown}
+                  onClear={() => setOwnedPick(null)}
+                />
+              )}
               {searchMissing && (
                 <p role="status" className="flex flex-wrap items-center justify-between gap-2 px-1 text-sm">
                   <span className="min-w-0 break-words">
@@ -1045,7 +1088,7 @@ function HomePage() {
                   visible={visibleInTier}
                   ownedIds={ownedIds}
                   coverage={coverage}
-                  matches={searchMatches}
+                  matches={gridMatches}
                   onToggle={toggleOwned}
                   ownedGames={activeList.ownedGames}
                   onOpenSheet={openSheet}

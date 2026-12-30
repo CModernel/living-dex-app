@@ -1,17 +1,20 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 
 /**
- * The Columns and Filters buttons with the panel they open. `open` / `onOpenChange` are optional so the parent can keep
+ * The Columns, Owned and Filters buttons with the panel they open. `open` / `onOpenChange` are optional so the parent can keep
  * them mutually exclusive (3.53). 3.106: a tap outside or Escape closes the panel. Scrolling the page does not, so the
  * list can be looked at while the options change. The tap that closes it never marks the Pokémon under it.
+ * `active`: something in the panel is narrowing the list.
  */
 function ToolbarMenu({
   label,
+  active = false,
   open,
   onOpenChange,
   children,
 }: {
   label: string
+  active?: boolean
   open?: boolean
   onOpenChange?: (open: boolean) => void
   children: ReactNode
@@ -52,7 +55,7 @@ function ToolbarMenu({
 
   return (
     <details ref={ref} className="sm:relative" open={open} onToggle={onOpenChange && ((e) => onOpenChange(e.currentTarget.open))}>
-      <summary className="btn list-none [&::-webkit-details-marker]:hidden">{label}</summary>
+      <summary className={`btn list-none [&::-webkit-details-marker]:hidden ${active ? 'border-brand bg-brand/15' : ''}`}>{label}</summary>
       {/* On a phone it spans the toolbar (its nearest `relative` parent) and moves with the page. Fixed, it opened away from
           the button once the page was scrolled, and its end could stay below the screen. */}
       <div className="menu-panel max-sm:absolute max-sm:inset-x-0 max-sm:max-h-none">{children}</div>

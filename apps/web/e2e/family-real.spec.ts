@@ -100,13 +100,14 @@ test('marking and unmarking by hand, a reload, and the checkbox off', async ({ p
   await press(tick(page, 'venusaur'))
   await expect(rowOf(page, 'venusaur')).toContainText('via Bulbasaur')
   await page.reload()
+  await expect(progress(page)).toBeVisible({ timeout: 20_000 }) // as in open()
   await expect(rowOf(page, 'venusaur')).toContainText('via Bulbasaur')
   await expect(tick(page, 'venusaur')).not.toBeChecked()
   await press(page.getByRole('checkbox', { name: 'Count evolution family' }))
   await expect(rowOf(page, 'bulbasaur')).toHaveCount(0)
   await expect(progress(page)).toHaveText('0 / 604 owned')
   await page.reload()
-  await expect(progress(page)).toHaveText('0 / 604 owned')
+  await expect(progress(page)).toHaveText('0 / 604 owned', { timeout: 20_000 })
 })
 
 test('the sheet: marking Eevee there turns its whole family amber', async ({ page }) => {

@@ -976,7 +976,7 @@ test('a tag on a game later deselected in Filters is kept and shown as "not in s
   fireEvent.keyDown(document, { key: 'Escape' })
 
   fireEvent.click(screen.getByText('Filters'))
-  const filterRed = screen.getAllByRole('checkbox', { name: 'Red' }).find((cb) => !cb.closest('[role="dialog"]'))!
+  const filterRed = within(screen.getByRole('group', { name: 'Games' })).getByRole('checkbox', { name: 'Red' })
   fireEvent.click(filterRed)
 
   const reopened = await openGamePicker('Alpha')
