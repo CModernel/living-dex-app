@@ -13,29 +13,54 @@ test('manifest, icons and a build-stamped service worker are served', async ({ r
   expect(sw).not.toContain('__BUILD_ID__')
 })
 
-// The app reloads itself once, when its first worker takes over (lib/pwa.ts); from then on the dataset goes through the
-// worker and gets cached. A reload of our own here would collide with that one.
+// The first worker takes over the loaded page and saves what it had already asked for (lib/pwa.ts), without a reload.
 async function firstVisit(page: Page) {
   let loads = 0
   page.on('load', () => loads++)
   await page.route(/\.(png|gif|webp)(\?.*)?$/, (route) => route.abort())
   await page.goto('./')
-  await expect.poll(() => loads).toBe(2)
-  expect(await page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true)
+  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true)
+  await savedData(page)
+  expect(loads).toBe(1)
 }
+const savedData = (page: Page) =>
+  expect.poll(() => page.evaluate(async () => !!(await caches.match('/living-dex-app/test-dataset.json')))).toBe(true)
 
 test('after one visit the app, its data and the saved list work offline', async ({ page, context }) => {
   await firstVisit(page)
   await startList(page)
   await page.getByRole('checkbox', { name: 'Mark Mon 3 as owned', exact: true }).check()
-  // The dataset is cached by now (stale-while-revalidate); go offline and reload.
-  await page.waitForTimeout(500)
   await context.setOffline(true)
   await page.reload()
   await expect(page.getByText('Mon 1', { exact: true })).toBeVisible()
   await expect(page.getByRole('checkbox', { name: 'Mark Mon 3 as owned', exact: true })).toBeChecked()
   await expect(page.getByText('Failed to load dataset')).toHaveCount(0)
   expect(await page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true)
+})
+
+test('on the first visit the page does not reload under the visitor, even with slow data, and still works offline (3.109)', async ({ page, context }) => {
+  let loads = 0
+  page.on('load', () => loads++)
+  await page.route(/\.(png|gif|webp)(\?.*)?$/, (route) => route.abort())
+  await page.route('**/test-dataset.json', async (route) => {
+    await new Promise((done) => setTimeout(done, 2000)) // still on its way when the worker takes over
+    await route.continue()
+  })
+  await page.addInitScript(() => navigator.serviceWorker.addEventListener('controllerchange', () => performance.mark('takeover')))
+  await page.goto('./')
+  await page.getByRole('button', { name: 'Create your first list' }).click()
+  await savedData(page)
+  const [takeover, dataIn] = await page.evaluate(() => [
+    performance.getEntriesByName('takeover')[0].startTime,
+    (performance.getEntriesByType('resource') as PerformanceResourceTiming[]).find((e) => e.name.endsWith('test-dataset.json'))!.responseEnd,
+  ])
+  expect(dataIn).toBeGreaterThan(takeover)
+  await expect(page.getByRole('dialog')).toBeVisible()
+  expect(loads).toBe(1)
+  await context.setOffline(true)
+  await page.reload()
+  await startList(page)
+  await expect(page.getByText('Mon 1', { exact: true })).toBeVisible()
 })
 
 test('the evolution family (3.104) works offline, and waits for newer data when the saved one has none', async ({ page, context }) => {

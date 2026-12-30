@@ -15,6 +15,8 @@ const SPRITES = 'ld-sprites-v1'
 const KEEP = new Set([SHELL, DATA, SPRITES])
 const MAX_SPRITES = 3000
 const SCOPE = self.registration.scope // e.g. https://host/living-dex-app/
+// The page and saveForOffline (lib/pwa.ts) ask for the same file with different headers; a host's `Vary` must not hide it.
+const ANY = { ignoreVary: true }
 
 self.addEventListener('install', (event) => {
   // Precache the shell entry so the very first offline visit already works.
@@ -36,7 +38,7 @@ self.addEventListener('message', (event) => {
 
 async function staleWhileRevalidate(request, cacheName) {
   const cache = await caches.open(cacheName)
-  const cached = await cache.match(request)
+  const cached = await cache.match(request, ANY)
   const network = fetch(request)
     .then((res) => {
       if (res.ok) cache.put(request, res.clone())
@@ -59,7 +61,7 @@ async function networkFirstNavigation(request) {
 
 async function cacheFirst(request, cacheName) {
   const cache = await caches.open(cacheName)
-  const cached = await cache.match(request)
+  const cached = await cache.match(request, ANY)
   if (cached) return cached
   const res = await fetch(request)
   if (res.ok) cache.put(request, res.clone())
