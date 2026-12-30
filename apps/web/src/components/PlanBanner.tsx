@@ -90,10 +90,11 @@ function PlanBanner({
                     option.tier === 'living-form-full' ? 'border-brand' : 'border-border'
                   }`}
                 >
-                  <span className="font-medium">{option.keep ? `Keep ${TIER_LABELS[option.tier]}` : TIER_LABELS[option.tier]}</span>
-                  <span className="text-xs text-muted">
-                    +{option.extraSlots} slots{option.tier === 'living-form-full' ? ' · Recommended' : ''}
+                  <span className="font-medium">
+                    {option.keep ? `Keep ${TIER_LABELS[option.tier]}` : TIER_LABELS[option.tier]}
+                    {option.tier === 'living-form-full' && <span className="block text-xs font-normal text-muted">Recommended</span>}
                   </span>
+                  <span className="text-xs whitespace-nowrap text-muted">{option.total} Pokémon</span>
                 </button>
               </li>
             ))}

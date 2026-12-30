@@ -1132,13 +1132,13 @@ test('a new user picks a tier from big tiles; Box/Slot stay locked until the pla
   expect(banner).toHaveTextContent('Box and Slot stay hidden')
   expect(screen.getAllByRole('img', { name: 'Locked until you plan your boxes' })).toHaveLength(2)
 
-  // The "Plan for bigger goal" button only offers bigger tiers that contain Final Form, with the extra slots.
+  // The "Plan for bigger goal" button only offers bigger tiers that contain Final Form, smallest first, with their total (3.107).
   fireEvent.click(within(banner).getByRole('button', { name: /Plan for bigger goal/ }))
   const popover = screen.getByRole('dialog', { name: 'Choose a bigger goal' })
   expect(within(popover).getAllByRole('button').map((b) => b.textContent)).toEqual([
-    'Living Form Full+2 slots · Recommended',
-    'Living Form+1 slots',
-    'Living Lite+1 slots',
+    'Living Lite2 Pokémon',
+    'Living Form2 Pokémon',
+    'Living Form FullRecommended3 Pokémon',
   ])
   fireEvent.click(within(popover).getByRole('button', { name: /Living Form Full/ }))
 
@@ -1278,9 +1278,9 @@ test('completing a tier inside a bigger plan offers to advance and keeps the pla
   const done = await screen.findByText(/Final Form complete/)
   const status = done.closest('[role="status"]') as HTMLElement
   expect(within(status).getAllByRole('button').map((b) => b.textContent)).toEqual([
-    'Advance to Living Form Full',
-    'Advance to Living Form',
     'Advance to Living Lite',
+    'Advance to Living Form',
+    'Advance to Living Form Full',
   ])
   fireEvent.click(within(status).getByRole('button', { name: 'Advance to Living Form' }))
   await waitFor(() => expect(screen.getByText('Bulbasaur')).toBeInTheDocument())

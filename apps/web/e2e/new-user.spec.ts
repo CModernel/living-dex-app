@@ -37,9 +37,16 @@ for (const scheme of ['light', 'dark'] as const) {
     await banner.getByRole('button', { name: /Plan for bigger goal/ }).click()
     const goals = page.getByRole('dialog', { name: 'Choose a bigger goal' })
     await expect(goals.getByRole('button')).toHaveCount(3) // 3 bigger goals
+    // Smallest first, with the total (3.107).
+    await expect(goals.getByRole('button')).toHaveText([/^Living Lite40 Pokémon$/, /^Living Form40 Pokémon$/, /^Living Form FullRecommended40 Pokémon$/])
+    await page.screenshot({ path: `e2e/results/plan-goals-${scheme}.png` })
     await goals.getByRole('button', { name: /Living Form Full/ }).click()
     await expect(banner).toHaveCount(0)
-    await expect(page.getByRole('combobox', { name: 'Plan' })).toHaveValue('living-form-full')
+    const plan = page.getByRole('combobox', { name: 'Plan' })
+    await expect(plan).toHaveValue('living-form-full')
+    // Its "?" stays beside it, also on a phone.
+    const help = (await page.getByRole('button', { name: 'Why plan your boxes?' }).boundingBox())!
+    expect(help.x).toBeGreaterThan((await plan.boundingBox())!.x + (await plan.boundingBox())!.width)
 
     for (const i of [2, 5, 8, 11, 14, 17, 20, 23, 26, 29, 32, 35, 38]) {
       await page.getByRole('checkbox', { name: `Mark Mon ${i} as owned`, exact: true }).check()

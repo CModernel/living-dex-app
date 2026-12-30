@@ -969,7 +969,6 @@ function HomePage() {
                     sets={tierSets}
                     tier={tierId}
                     layoutTier={layoutTier}
-                    previousPlan={layoutTier !== tierId ? layoutTier : undefined}
                     onPlan={setPlan}
                   />
                 </>

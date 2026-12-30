@@ -5,22 +5,20 @@ import GuideLink from './GuideLink'
 
 // 3.27: the DECIDED box plan as a plain dropdown next to Tier ("Tier: X › Plan: Y (?)"), tinted soft green (3.49). It
 // only ever lists the tier itself and strict supersets of it. While the plan is still undecided, PlanBanner (3.66)
-// is shown instead.
+// is shown instead. 3.107: smallest goal first and with its total, like the Tier dropdown.
 function PlanSelect({
   sets,
   tier,
   layoutTier,
-  previousPlan,
   onPlan,
 }: {
   sets: TierSlugSets
   tier: TierId
   layoutTier: TierId
-  previousPlan?: TierId
   onPlan: (target: TierId) => void
 }) {
   const [why, setWhy] = useState(false)
-  const options = planOptions(sets, tier, previousPlan)
+  const options = planOptions(sets, tier)
 
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -35,8 +33,7 @@ function PlanSelect({
           <option value={tier}>{TIER_LABELS[tier]} (same as tier)</option>
           {options.map((option) => (
             <option key={option.tier} value={option.tier}>
-              {option.keep ? 'Keep ' : ''}
-              {TIER_LABELS[option.tier]} (+{option.extraSlots} slots)
+              {TIER_LABELS[option.tier]} ({option.total} Pokémon)
             </option>
           ))}
         </select>

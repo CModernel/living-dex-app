@@ -6,6 +6,7 @@ import type { PokemonList } from './types.js'
 // the layout tier that are not in the working tier leave numbers unused (a reserved slot in HOME).
 // Tier predicates are passed in: the tiers package is only a devDependency here.
 
+/** Biggest first. */
 export const TIER_IDS = ['living-form-full', 'living-form', 'living-lite', 'final-form-full', 'final-form'] as const
 export type TierId = (typeof TIER_IDS)[number]
 
@@ -44,9 +45,9 @@ export function coversTier(sets: TierSlugSets, outer: TierId, inner: TierId): bo
   return true
 }
 
-/** Tiers a list starting at `start` can grow into without moving anything: strict supersets of it. */
+/** Tiers a list starting at `start` can grow into without moving anything: strict supersets of it, smallest first. */
 export function validTargets(sets: TierSlugSets, start: TierId): TierId[] {
-  return TIER_IDS.filter((id) => id !== start && sets[id].size > sets[start].size && coversTier(sets, id, start))
+  return TIER_IDS.filter((id) => id !== start && sets[id].size > sets[start].size && coversTier(sets, id, start)).reverse()
 }
 
 /** The layout actually used: the planned one when it holds the working tier, otherwise the working tier itself. */
@@ -94,13 +95,11 @@ export function planState(
   return { tier, layoutTier: tier, decided: false }
 }
 
-export type PlanOption = { tier: TierId; extraSlots: number; keep: boolean }
+export type PlanOption = { tier: TierId; total: number; keep: boolean }
 
-/** Bigger goals for `tier` (strict supersets only), the previous plan first when it still fits. */
+/** Bigger goals for `tier` (strict supersets only), smallest first; `keep` marks the previous plan when it still fits. */
 export function planOptions(sets: TierSlugSets, tier: TierId, previous?: TierId): PlanOption[] {
-  const targets = validTargets(sets, tier)
-  const ordered = previous && targets.includes(previous) ? [previous, ...targets.filter((t) => t !== previous)] : targets
-  return ordered.map((t) => ({ tier: t, extraSlots: sets[t].size - sets[tier].size, keep: t === previous }))
+  return validTargets(sets, tier).map((t) => ({ tier: t, total: sets[t].size, keep: t === previous }))
 }
 
 /** Owned entries that are not part of `tier` (kept on the list, just not shown). */

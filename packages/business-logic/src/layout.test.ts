@@ -56,9 +56,9 @@ test('coversTier is set containment computed from data', () => {
   assert.equal(coversTier(sets, 'living-lite', 'final-form'), false) // floette
 })
 
-test('validTargets are strict supersets only', () => {
-  assert.deepEqual(validTargets(sets, 'final-form'), ['living-form-full', 'living-form', 'final-form-full'])
-  assert.deepEqual(validTargets(sets, 'living-lite'), ['living-form-full', 'living-form'])
+test('validTargets are strict supersets only, smallest first', () => {
+  assert.deepEqual(validTargets(sets, 'final-form'), ['final-form-full', 'living-form', 'living-form-full'])
+  assert.deepEqual(validTargets(sets, 'living-lite'), ['living-form', 'living-form-full'])
   assert.deepEqual(validTargets(sets, 'living-form-full'), [])
 })
 
@@ -102,16 +102,16 @@ test('planState: legacy decided, picker lists undecided until planned or "not no
   assert.equal(planState({ tier: 'final-form', layoutTier: 'living-form' }, null).decided, true)
 })
 
-test('planOptions: only strict supersets, extra slots, previous plan first', () => {
+test('planOptions: only strict supersets with their total, smallest first, wherever the previous plan is (3.107)', () => {
   assert.deepEqual(planOptions(sets, 'final-form'), [
-    { tier: 'living-form-full', extraSlots: 3, keep: false },
-    { tier: 'living-form', extraSlots: 2, keep: false },
-    { tier: 'final-form-full', extraSlots: 1, keep: false },
+    { tier: 'final-form-full', total: 3, keep: false },
+    { tier: 'living-form', total: 4, keep: false },
+    { tier: 'living-form-full', total: 5, keep: false },
   ])
-  assert.deepEqual(planOptions(sets, 'final-form', 'final-form-full').map((o) => [o.tier, o.keep]), [
-    ['final-form-full', true],
-    ['living-form-full', false],
+  assert.deepEqual(planOptions(sets, 'final-form', 'living-form-full').map((o) => [o.tier, o.keep]), [
+    ['final-form-full', false],
     ['living-form', false],
+    ['living-form-full', true],
   ])
   // A previous plan that no longer fits is not offered as "keep".
   assert.equal(planOptions(sets, 'living-form', 'final-form-full').some((o) => o.keep), false)

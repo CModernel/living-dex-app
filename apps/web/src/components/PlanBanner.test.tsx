@@ -29,12 +29,22 @@ test('the button opens the goals (only bigger tiers containing the tier) and cho
   const popover = screen.getByRole('dialog', { name: 'Choose a bigger goal' })
   // Living Lite does not contain c, so it is never offered.
   expect(within(popover).getAllByRole('button').map((b) => b.textContent)).toEqual([
-    'Living Form Full+3 slots · Recommended',
-    'Living Form+2 slots',
+    'Living Form3 Pokémon',
+    'Living Form FullRecommended4 Pokémon',
   ])
   fireEvent.click(within(popover).getByRole('button', { name: /Living Form Full/ }))
   expect(onPlan).toHaveBeenCalledWith('living-form-full')
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+})
+
+test('the previous plan says "Keep", in its place (3.107)', () => {
+  render(<PlanBanner sets={sets} tier="living-lite" previousPlan="living-form-full" onPlan={() => {}} />)
+  fireEvent.click(screen.getByRole('button', { name: /Plan for bigger goal/ }))
+  const popover = screen.getByRole('dialog', { name: 'Choose a bigger goal' })
+  expect(within(popover).getAllByRole('button').map((b) => b.textContent)).toEqual([
+    'Living Form3 Pokémon',
+    'Keep Living Form FullRecommended4 Pokémon',
+  ])
 })
 
 test('Escape closes the goals and the (i) explains why to plan', () => {
