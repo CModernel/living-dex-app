@@ -7,7 +7,9 @@ function OwnedProgress({ progress }: { progress: Progress }) {
   const withFamily = covered !== undefined && percentWithFamily !== undefined
   return (
     <div className="mb-1 pb-1">
-      <div className="mb-1.5 flex justify-between px-1 pt-1 text-xs text-muted">
+      {/* The key makes a new row when the numbers change: updating this one while the bar also moves (a new tier takes the
+          plan away) left Safari on the iPhone painting only the old width, "+2 via famil". */}
+      <div key={`${progress.owned}/${progress.total}+${covered}`} className="mb-1.5 flex justify-between px-1 pt-1 text-xs text-muted">
         <span>
           {progress.owned} / {progress.total} owned
           {withFamily && <span className="text-amber-700 dark:text-amber-400"> · +{covered} via family</span>}

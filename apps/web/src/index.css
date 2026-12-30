@@ -1,6 +1,7 @@
 @import 'tailwindcss';
 
 @custom-variant dark (&:where(.dark, .dark *));
+@custom-variant short (@media (max-height: 30rem)); /* a phone on its side */
 
 @theme {
   --color-background: #ffffff;

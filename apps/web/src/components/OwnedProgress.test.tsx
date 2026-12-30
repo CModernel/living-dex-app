@@ -18,3 +18,13 @@ test('with the family counted it shows it apart: the main numbers stay the real 
   expect(bar).toHaveAttribute('aria-valuetext', '25% owned, 40% with family')
   expect([...bar.children].map((el) => (el as HTMLElement).style.width)).toEqual(['25%', '15%'])
 })
+
+test('new numbers make a new row, so Safari paints all of it and not only the old width', () => {
+  const { rerender } = render(<OwnedProgress progress={{ owned: 0, total: 604, percent: 0, covered: 1, percentWithFamily: 0 }} />)
+  const before = screen.getByText(/^0 \/ 604 owned/)
+  const bar = screen.getByRole('progressbar')
+  rerender(<OwnedProgress progress={{ owned: 1, total: 1284, percent: 0, covered: 2, percentWithFamily: 0 }} />)
+  expect(before).not.toBeInTheDocument()
+  expect(screen.getByText(/^1 \/ 1284 owned/)).toHaveTextContent('1 / 1284 owned · +2 via family')
+  expect(screen.getByRole('progressbar')).toBe(bar)
+})

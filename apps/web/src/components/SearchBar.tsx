@@ -25,6 +25,10 @@ function SearchBar({ value, onChange }: { value: string; onChange: (value: strin
         aria-label="Search Pokémon"
         placeholder="Search by name or Dex number…"
         autoComplete="off"
+        // Phones "correct" Pokémon names (Milcery became Mockery), and then nothing is found.
+        autoCorrect="off"
+        autoCapitalize="off"
+        spellCheck={false}
         className="h-11 w-full rounded-xl border border-border bg-background px-4 text-base text-foreground shadow-sm outline-none placeholder:text-muted focus:border-brand"
       />
     </div>

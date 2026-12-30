@@ -39,7 +39,7 @@ function Dialog({
   return (
     <div
       ref={backdropRef}
-      className={`dialog-backdrop fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm ${sheet ? 'max-sm:items-end max-sm:p-0' : ''}`}
+      className={`dialog-backdrop fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))] backdrop-blur-sm ${sheet ? 'max-sm:items-end max-sm:p-0' : ''}`}
       onClick={onClose}
     >
       <div

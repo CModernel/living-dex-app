@@ -36,7 +36,7 @@ test('each relative says whether it is owned, and a tap marks that one (3.104)',
   const bulbasaur = within(family).getByRole('button', { name: 'Mark Bulbasaur as owned' })
   expect(bulbasaur).toHaveAttribute('aria-pressed', 'false') // amber, but not owned
   expect(within(family).getByRole('button', { name: 'Mark Ivysaur as owned' })).toHaveAttribute('aria-pressed', 'true')
-  expect(screen.getByText('✓ Counts via Ivysaur')).toBeInTheDocument()
+  expect(within(family).getByText('✓ Counts via Ivysaur')).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Mark as owned' })).toHaveAttribute('aria-pressed', 'false')
   fireEvent.click(bulbasaur)
   expect(onToggle.mock.calls).toEqual([['bulbasaur']])

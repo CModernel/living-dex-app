@@ -115,13 +115,30 @@ test('the sheet: marking Eevee there turns its whole family amber', async ({ pag
   const sheet = page.getByRole('dialog', { name: 'Umbreon' })
   const family = sheet.getByRole('region', { name: 'Family' })
   await expect(family.getByRole('button')).toHaveCount(8)
-  await press(family.getByRole('button', { name: 'Mark Eevee as owned' }))
+  const eevee = family.getByRole('button', { name: 'Mark Eevee as owned' })
+  await eevee.scrollIntoViewIfNeeded()
+  const before = await eevee.boundingBox()
+  await press(eevee)
   await expect(sheet.getByText('Counts via Eevee')).toBeVisible()
+  expect(await eevee.boundingBox()).toEqual(before) // nothing moves under the finger: a second tap undoes the first
   await expect(family.getByRole('button', { name: 'Mark Eevee as owned' })).toHaveAttribute('aria-pressed', 'true')
   await expect(family.getByRole('button', { name: 'Mark Sylveon as owned' })).toHaveAttribute('aria-pressed', 'false')
   await page.screenshot({ path: `e2e/results/family-real-sheet-${test.info().project.name}.png` })
   await page.keyboard.press('Escape')
   await expect(tile(page, 'umbreon')).toHaveAccessibleName('Mark Umbreon as owned (via Eevee)')
+})
+
+test('the sheet on a phone on its side: the picture and the button stay in view while the games scroll', async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 340 })
+  await open(page, { ownedIds: ['ivysaur'], settings: { viewMode: 'grid' } })
+  await tile(page, 'venusaur').scrollIntoViewIfNeeded()
+  await tile(page, 'venusaur').click({ button: 'right' })
+  const sheet = page.getByRole('dialog', { name: 'Venusaur' })
+  const parts = [sheet.locator('img').first(), sheet.getByRole('heading', { name: /Venusaur/ }), sheet.getByRole('button', { name: 'Mark as owned' })]
+  for (const part of parts) await expect(part).toBeInViewport({ ratio: 1 })
+  await page.screenshot({ path: `e2e/results/family-real-sheet-side-${test.info().project.name}.png` })
+  await sheet.getByText('Pokémon GO').last().scrollIntoViewIfNeeded()
+  for (const part of parts) await expect(part).toBeInViewport({ ratio: 1 })
 })
 
 test('everything works with the keyboard alone', async ({ page }) => {
