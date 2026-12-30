@@ -75,7 +75,7 @@ test('"+" opens the tier picker; tapping a tier creates the list, marks it activ
   renderListsPage()
 
   fireEvent.click(screen.getByRole('button', { name: /create new list/i }))
-  // The goals behind the dialog has a button with the same name.
+  // The goals behind the dialog have the same names.
   const tile = await within(screen.getByRole('dialog')).findByRole('button', { name: '#1 Final Form' })
   await waitFor(() => expect(tile).toBeEnabled())
   fireEvent.click(tile)
@@ -235,10 +235,6 @@ test("picking a list puts its final goal in big, and so does changing its plan (
   fireEvent.click(screen.getByRole('button', { name: 'All' }))
   expect(screen.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true')
   expect(screen.getByRole('article')).toHaveAccessibleName('#3 Living Lite')
-  // Comparing changes nothing in the list.
-  fireEvent.click(screen.getByRole('button', { name: '#5 Living Form Full' }))
-  expect(screen.getByRole('article')).toHaveAccessibleName('#5 Living Form Full')
-  expect(screen.getByRole('button', { name: 'All' }).closest('li')).toHaveTextContent('#3 Living Lite')
 
   fireEvent.click(screen.getByRole('button', { name: /actions for all/i }))
   fireEvent.click(screen.getByRole('menuitem', { name: /edit all/i }))

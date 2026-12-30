@@ -8,7 +8,7 @@ import { useDataset } from '../hooks/useDataset'
 import { useLists } from '../hooks/useLists'
 import { SpritesContext } from '../hooks/useSpriteSource'
 import { capabilities } from '../lib/edition'
-import { listProgress, useTierSets } from '../lib/tiers'
+import { useTierSets } from '../lib/tiers'
 import { useIsHydrated, useUserState } from '../state/UserStateContext'
 
 // 3.111, 3.113: your lists, each with its tier and its goal, and below the goals, the one of the active list in big.
@@ -24,7 +24,6 @@ function ListsPage() {
   const [createOpenAt, setCreateOpenAt] = useState<string | null>(null)
   const goalsRef = useRef<HTMLElement>(null)
   const activeList = lists.find((l) => l.id === activeListId)
-  const goal = activeList && listProgress(activeList, sets).goal.tier
 
   // Once the lists above are drawn, or they would push the goals down afterwards.
   useEffect(() => {
@@ -48,12 +47,11 @@ function ListsPage() {
           Goals
         </h2>
         <p className="mt-0.5 mb-5 text-sm text-muted">
-          {activeList ? 'Pick a list to see its goal in big. Tap another goal to compare.' : 'From the smallest to the biggest. Tap one to see it in big.'}
+          {activeList ? 'The goal of the list you picked, in big.' : 'From the smallest to the biggest.'}
         </p>
         {error && <p className="mb-3 text-sm text-muted">Failed to load dataset: {error.message}</p>}
         <SpritesContext.Provider value={capabilities.sprites && preferences.showSprites !== false}>
-          {/* A new key goes back to the goal of the list: after switching to another one, or changing its plan. */}
-          <GoalCards key={`${activeList?.id} ${goal}`} dataset={dataset} sets={sets} list={activeList} />
+          <GoalCards dataset={dataset} sets={sets} list={activeList} />
         </SpritesContext.Provider>
       </section>
 

@@ -61,21 +61,18 @@ for (const scheme of ['light', 'dark'] as const) {
   })
 }
 
-test('"What\'s the difference?" leads to the goals on the Lists page (3.111, 3.113)', async ({ page }) => {
+test('"What\'s the difference?" leads to the goals on the Lists page (3.111, 3.114)', async ({ page }) => {
   await freshStart(page)
   await page.getByRole('link', { name: "What's the difference?" }).click()
   await expect(page).toHaveURL(/\/lists#goals$/)
   const goals = page.getByRole('region', { name: 'Goals' })
-  const big = goals.getByRole('article')
-  await expect(big).toBeInViewport()
-  await expect(big.getByRole('heading', { name: '#1 Final Form' })).toBeVisible() // no list yet: the smallest one
-  await goals.getByRole('button', { name: '#5 Living Form Full', exact: true }).click()
-  await expect(big.getByRole('heading', { name: '#5 Living Form Full' })).toBeInViewport()
-  await expect(goals.getByRole('button')).toHaveCount(4)
+  await expect(goals.getByRole('heading', { name: '#1 Final Form' })).toBeInViewport()
+  await expect(goals.getByRole('listitem')).toHaveCount(5) // no list yet, so none of them is in big
+  await expect(goals.getByText('Your goal')).toHaveCount(0)
   // The address of the old page still works.
   await page.goto('./tiers')
   await expect(page).toHaveURL(/\/lists#goals$/)
-  await expect(big).toBeInViewport()
+  await expect(goals.getByRole('heading', { name: '#1 Final Form' })).toBeInViewport()
 })
 
 test('backup round trip: export, reset, import', async ({ page }) => {

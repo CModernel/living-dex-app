@@ -244,11 +244,18 @@ test('each option says what it does in a few words, inside the screen (3.110)', 
   }
 })
 
-test('Lists page: tier → goal, and each goal in big with examples that match the real rules, inside the screen (3.113)', async ({ page }, info) => {
+test('Lists page: picking a list shows its goal in big, with examples that match the real rules, and nothing else moves the goals (3.113, 3.114)', async ({ page }, info) => {
   const touch = Boolean(info.project.use.hasTouch)
   if (touch) await page.setViewportSize({ width: 320, height: 700 })
   const ownedIds = ['pikachu', 'venusaur', 'venusaur-f']
   await open(page, { tier: 'final-form', layoutTier: 'living-form', ownedIds })
+  // One more list for each of the other goals, all on tier #1.
+  await page.goto('./manifest.webmanifest')
+  await page.evaluate((plans) => {
+    const state = JSON.parse(localStorage.getItem('living-dex:user-state')!)
+    for (const layoutTier of plans) state.lists[layoutTier] = { ...state.lists.real, id: layoutTier, name: `to ${layoutTier}`, layoutTier }
+    localStorage.setItem('living-dex:user-state', JSON.stringify(state))
+  }, ['final-form', 'final-form-full', 'living-lite', 'living-form-full'])
   await page.goto('./lists')
   const asks = (tier: TierId, slug: string) => TIERS[tier].predicate(dataset.pokemon[slug])
   const total = (tier: TierId) => all.filter((e) => TIERS[tier].predicate(e)).length
@@ -261,10 +268,13 @@ test('Lists page: tier → goal, and each goal in big with examples that match t
     ['living-form', '#4 Living Form'], ['living-form-full', '#5 Living Form Full'], ['living-lite', '#3 Living Lite'],
     ['final-form-full', '#2 Final Form Full'], ['final-form', '#1 Final Form'],
   ] as const) {
-    if (tier !== 'living-form') await press(goals.getByRole('button', { name, exact: true })) // the list's goal is there already
-    await expect(big.getByRole('heading', { name, exact: true })).toBeInViewport()
-    await expect(big.getByText('Your goal')).toHaveCount(tier === 'living-form' ? 1 : 0)
-    await expect(goals.getByText('Your goal')).toHaveCount(1)
+    if (tier !== 'living-form') await press(page.getByRole('button', { name: `to ${tier}`, exact: true })) // 'Real' is picked already
+    await expect(big.getByRole('heading', { name, exact: true })).toBeVisible()
+    await expect(big.getByText('Your goal')).toHaveCount(1)
+    await expect(goals.getByText('You are here')).toHaveCount(tier === 'final-form' ? 0 : 1)
+    const before = await goals.innerText()
+    await press(goals.getByRole('listitem').last())
+    expect(await goals.innerText(), 'a tap on a small card changes nothing').toBe(before)
     await expect(big).toContainText(`${total(tier)}${Math.ceil(total(tier) / 30)} boxes`)
     await expect(big).toContainText(`${ownedIds.filter((slug) => asks(tier, slug)).length} / ${total(tier)}`)
     for (const [slug, label] of [['charmander', 'Charmander'], ['charizard', 'Charizard'], ['gastrodon-west', 'Gastrodon (West)'], ['gastrodon-east', 'Gastrodon (East)'], ['pyroar-male', 'Pyroar ♂'], ['pyroar-female', 'Pyroar ♀']]) {
