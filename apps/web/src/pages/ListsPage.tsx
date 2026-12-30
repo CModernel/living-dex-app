@@ -1,19 +1,18 @@
-import { resolveListTiers } from '@living-dex/business-logic'
 import { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router'
 import Dialog from '../components/Dialog'
-import GoalTable from '../components/GoalTable'
+import GoalCards from '../components/GoalCards'
 import ListSwitcher from '../components/ListSwitcher'
 import TierPicker from '../components/TierPicker'
 import { useDataset } from '../hooks/useDataset'
 import { useLists } from '../hooks/useLists'
 import { SpritesContext } from '../hooks/useSpriteSource'
 import { capabilities } from '../lib/edition'
-import { useTierSets } from '../lib/tiers'
+import { listProgress, useTierSets } from '../lib/tiers'
 import { useIsHydrated, useUserState } from '../state/UserStateContext'
 
-// 3.111: your lists with their goals, and below what tells one goal from another (it was a page of its own, /tiers,
-// which only a link inside other screens led to). Links to it come as /lists#goals.
+// 3.111, 3.113: your lists, each with its tier and its goal, and below the goals, the one of the active list in big.
+// Links to them come as /lists#goals (they were a page of their own, /tiers).
 function ListsPage() {
   const { dataset, error } = useDataset()
   const sets = useTierSets(dataset)
@@ -25,15 +24,15 @@ function ListsPage() {
   const [createOpenAt, setCreateOpenAt] = useState<string | null>(null)
   const goalsRef = useRef<HTMLElement>(null)
   const activeList = lists.find((l) => l.id === activeListId)
-  const activeTier = activeList ? resolveListTiers(activeList).tier : 'final-form'
+  const goal = activeList && listProgress(activeList, sets).goal.tier
 
-  // Once the lists above are drawn, or they would push the table down afterwards.
+  // Once the lists above are drawn, or they would push the goals down afterwards.
   useEffect(() => {
     if (hydrated && hash === '#goals') goalsRef.current?.scrollIntoView?.()
   }, [hydrated, hash, key])
 
   return (
-    <div className="flex w-full max-w-xl flex-col gap-6">
+    <div className="flex w-full flex-col gap-6">
       <section aria-label="Your lists">
         <div className="mb-4 flex items-center justify-between gap-2">
           <h1 className="text-2xl font-semibold tracking-tight">Lists</h1>
@@ -41,22 +40,20 @@ function ListsPage() {
             + New list
           </button>
         </div>
-        <div className="rounded-lg border border-border bg-surface p-3">
-          <ListSwitcher showGoal />
-        </div>
+        <ListSwitcher showGoal />
       </section>
 
       <section ref={goalsRef} id="goals" aria-labelledby="goals-title" className="scroll-mt-4">
         <h2 id="goals-title" className="text-lg font-semibold tracking-tight">
-          Compare goals
+          Goals
         </h2>
-        <p className="mt-0.5 mb-3 text-sm text-muted">
-          All of them have the final evolutions and regional forms. A ✓ adds more. Tap a goal to see an example.
+        <p className="mt-0.5 mb-5 text-sm text-muted">
+          {activeList ? 'Pick a list to see its goal in big. Tap another goal to compare.' : 'From the smallest to the biggest. Tap one to see it in big.'}
         </p>
         {error && <p className="mb-3 text-sm text-muted">Failed to load dataset: {error.message}</p>}
         <SpritesContext.Provider value={capabilities.sprites && preferences.showSprites !== false}>
-          {/* A new key opens the goal of the list just switched to. */}
-          <GoalTable key={activeTier} dataset={dataset} sets={sets} initialTier={activeTier} labelledBy="goals-title" />
+          {/* A new key goes back to the goal of the list: after switching to another one, or changing its plan. */}
+          <GoalCards key={`${activeList?.id} ${goal}`} dataset={dataset} sets={sets} list={activeList} />
         </SpritesContext.Provider>
       </section>
 

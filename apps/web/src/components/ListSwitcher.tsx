@@ -2,9 +2,10 @@ import { resolveListTiers, validTargets, type PokemonList, type TierId, type Tie
 import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from 'react'
 import { useDataset } from '../hooks/useDataset'
 import { useLists } from '../hooks/useLists'
-import { listProgress, TIER_LABELS, useTierSets } from '../lib/tiers'
+import { listProgress, TIER_ICON, TIER_LABELS, tierColors, useTierSets } from '../lib/tiers'
 import ConfirmDialog from './ConfirmDialog'
 import Dialog from './Dialog'
+import TierBar from './TierBar'
 
 // Shared by ListsPage (full-page management) and HomePage's left sidebar (3.6 follow-up:
 // switching should refresh the table right there, not require a trip to /lists) — both
@@ -81,23 +82,47 @@ function RowMenu({
   )
 }
 
+function TierChip({ tier, goal = false }: { tier: TierId; goal?: boolean }) {
+  return (
+    <span style={tierColors(tier)} className={`rounded-md px-2 py-0.5 text-xs font-semibold whitespace-nowrap ${goal ? 'bg-(--tier-strong) text-white' : 'bg-(--tier)/15'}`}>
+      <span aria-hidden="true">{TIER_ICON[tier].glyph}</span> {TIER_LABELS[tier]}
+    </span>
+  )
+}
+
+// 3.113: "tier → goal" with a bar for each; a list whose goal is its own tier has just the one.
 function GoalProgress({ list, sets }: { list: PokemonList; sets: TierSlugSets | null }) {
-  const { tier, owned, total, percent } = listProgress(list, sets)
+  const { goal, ...now } = listProgress(list, sets)
+  const grows = goal.tier !== now.tier
+  const bar = (progress: typeof goal, title: string | null, label: string) => (
+    <span className="mt-1.5 flex items-center gap-2 text-xs text-muted" style={tierColors(progress.tier)}>
+      {title && <span className="w-8 shrink-0">{title}</span>}
+      <TierBar label={label} percent={progress.percent} className="min-w-0 flex-1" />
+      <span className="w-20 shrink-0 text-right tabular-nums">{sets ? `${progress.owned} / ${progress.total}` : '…'}</span>
+    </span>
+  )
   return (
     <>
-      <span className="flex justify-between gap-2 text-xs text-muted">
-        <span>{TIER_LABELS[tier]}</span>
-        <span className="tabular-nums">{sets ? `${owned} / ${total}` : '…'}</span>
+      <span className="mt-1.5 flex flex-wrap items-center gap-1.5">
+        {grows && (
+          <>
+            <TierChip tier={now.tier} />
+            <span aria-hidden="true" className="text-muted">
+              →
+            </span>
+            <span className="sr-only">growing to</span>
+          </>
+        )}
+        <TierChip tier={goal.tier} goal />
       </span>
-      <span role="progressbar" aria-label={`${list.name} progress`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} className="mt-1 block h-1.5 overflow-hidden rounded-full bg-border">
-        <span className="block h-full bg-brand" style={{ width: `${percent}%` }} />
-      </span>
+      {bar(now, grows ? 'Now' : null, `${list.name} progress`)}
+      {grows && bar(goal, 'Goal', `${list.name} goal progress`)}
     </>
   )
 }
 
 // The host (ListsSidebar, ListsPage) renders its own "+" and create dialog.
-// `showGoal` (3.111): each row says its goal and how far it is, instead of only how many are owned.
+// `showGoal` (3.111): each list is a card with its tier, its goal and how far it is, instead of only how many are owned.
 function ListSwitcher({ compact = false, showGoal = false }: { compact?: boolean; showGoal?: boolean }) {
   const { lists, activeListId, switchTo, deleteList, updateList, cloneList } = useLists()
   const { dataset } = useDataset()
@@ -271,9 +296,51 @@ function ListSwitcher({ compact = false, showGoal = false }: { compact?: boolean
     )
   }
 
+  const menu = (list: PokemonList) => (
+    <RowMenu
+      name={list.name}
+      onEdit={(e) => openEditDialog(e, list.id, list.name, list.icon)}
+      onClone={(e) => handleClone(e, list.id, list.name)}
+      onDelete={(e) => handleDelete(e, list.id, list.name)}
+    />
+  )
+  const empty = lists.length === 0 && <p className="mb-3 text-sm text-muted">You don't have any lists yet.</p>
+
+  if (showGoal) {
+    return (
+      <div>
+        {empty}
+        <ul className="grid gap-3 md:grid-cols-2">
+          {lists.map((list) => {
+            const active = list.id === activeListId
+            return (
+              <li
+                key={list.id}
+                onClick={() => switchTo(list.id)}
+                style={tierColors(listProgress(list, tierSets).goal.tier)}
+                className={`min-w-0 cursor-pointer rounded-xl border p-3 ${active ? 'border-(--tier) bg-(--tier)/10' : 'border-border hover:bg-border/20'}`}
+              >
+                <span className="flex items-center gap-2">
+                  {/* The whole card answers a tap; the button is what the keyboard and screen readers use. */}
+                  <button type="button" aria-pressed={active} className="min-w-0 flex-1 cursor-pointer truncate text-left font-semibold">
+                    {list.icon && <span aria-hidden="true" className="mr-1.5">{list.icon}</span>}
+                    {list.name}
+                  </button>
+                  {menu(list)}
+                </span>
+                <GoalProgress list={list} sets={tierSets} />
+              </li>
+            )
+          })}
+        </ul>
+        {dialogs}
+      </div>
+    )
+  }
+
   return (
     <div>
-      {lists.length === 0 && <p className="mb-3 text-sm text-muted">You don't have any lists yet.</p>}
+      {empty}
 
       <ul className="divide-y divide-border">
         {lists.map((list) => (
@@ -289,14 +356,9 @@ function ListSwitcher({ compact = false, showGoal = false }: { compact?: boolean
                 {list.icon && <span className="mr-1.5">{list.icon}</span>}
                 {list.name}
               </span>
-              {showGoal ? <GoalProgress list={list} sets={tierSets} /> : <span className="block text-xs text-muted">{list.ownedIds.length} owned</span>}
+              <span className="block text-xs text-muted">{list.ownedIds.length} owned</span>
             </span>
-            <RowMenu
-              name={list.name}
-              onEdit={(e) => openEditDialog(e, list.id, list.name, list.icon)}
-              onClone={(e) => handleClone(e, list.id, list.name)}
-              onDelete={(e) => handleDelete(e, list.id, list.name)}
-            />
+            {menu(list)}
           </li>
         ))}
       </ul>

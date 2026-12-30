@@ -1,6 +1,6 @@
 import { TIERS } from '@cmodernel/living-dex-tiers'
 import {
-  resolveListTiers,
+  planState,
   TIER_IDS,
   tierSlugSets,
   type PokemonDataset,
@@ -8,7 +8,7 @@ import {
   type TierId,
   type TierSlugSets,
 } from '@living-dex/business-logic'
-import { useMemo } from 'react'
+import { useMemo, type CSSProperties } from 'react'
 
 // Smallest / easiest tier first: the order of every menu, of the trophy medals and of the numbers in TIER_LABELS.
 export const TROPHY_TIER_ORDER: TierId[] = ['final-form', 'final-form-full', 'living-lite', 'living-form', 'living-form-full']
@@ -28,25 +28,14 @@ export const TIER_LABELS = Object.fromEntries(
   TROPHY_TIER_ORDER.map((id, i) => [id, `#${i + 1} ${TIER_NAMES[id]}`]),
 ) as Record<TierId, string>
 
-// One line per goal for people who don't know the community tier names (3.19), worded alike so they compare at a
-// glance (3.111). Counts are always computed from the dataset, never written here.
+// One line per goal for people who don't know the community tier names (3.19), very short and worded alike so they
+// compare at a glance (3.113). Counts are always computed from the dataset, never written here.
 export const TIER_SUMMARY: Record<TierId, string> = {
-  'final-form': 'Final evolutions, one of each.',
-  'final-form-full': 'Final evolutions, with their forms.',
+  'final-form': 'Only the last evolutions.',
+  'final-form-full': 'Last evolutions, with their forms.',
   'living-lite': 'Every evolution, one of each.',
   'living-form': 'Every evolution, with their forms.',
-  'living-form-full': 'Every evolution and form, male and female.',
-}
-
-// 3.111: what a goal asks for on top of the final evolutions and regional forms, which are in all of them. Mirrors the
-// predicates in @cmodernel/living-dex-tiers (checked against them in GoalTable.test.tsx).
-export type TierExtra = 'earlier' | 'forms' | 'gender'
-export const TIER_EXTRAS: Record<TierId, readonly TierExtra[]> = {
-  'final-form': [],
-  'final-form-full': ['forms'],
-  'living-lite': ['earlier'],
-  'living-form': ['earlier', 'forms'],
-  'living-form-full': ['earlier', 'forms', 'gender'],
+  'living-form-full': 'Everything, male and female too.',
 }
 
 // The same few Pokémon for every goal, so what changes from one to the next is what it asks for. Only their names are
@@ -76,6 +65,36 @@ export const TIER_EXAMPLES: { title: string; pokemon: { slug: string; name: stri
   },
 ]
 
+// 3.113: well-known Pokémon to show first among what a bigger goal adds, a bit of everything. Only suggestions: whether
+// the goal really adds each one is checked against the real tier sets.
+const GROWTH_PICKS = [
+  'pikachu', 'unown-b', 'eevee', 'pyroar-female', 'bulbasaur', 'sawsbuck-winter',
+  'togepi', 'flabebe-blue', 'riolu', 'meowstic-female', 'squirtle', 'gastrodon-east',
+]
+
+/** Up to `max` Pokémon that `goal` asks for, `tier` doesn't, and the list doesn't have yet. */
+export function growthExamples(sets: TierSlugSets, tier: TierId, goal: TierId, ownedIds: readonly string[], max = 9): string[] {
+  const owned = new Set(ownedIds)
+  const found = new Set<string>()
+  for (const slug of [...GROWTH_PICKS, ...sets[goal]]) {
+    if (found.size === max) break
+    if (sets[goal].has(slug) && !sets[tier].has(slug) && !owned.has(slug)) found.add(slug)
+  }
+  return [...found]
+}
+
+// 3.113: one color per tier on the Lists page. `strong` is dark enough for white text on it (AA).
+const TIER_COLOR: Record<TierId, { base: string; strong: string }> = {
+  'final-form': { base: '#0ea5e9', strong: '#0369a1' },
+  'final-form-full': { base: '#ec4899', strong: '#be185d' },
+  'living-lite': { base: '#f97316', strong: '#c2410c' },
+  'living-form': { base: '#8b5cf6', strong: '#6d28d9' },
+  'living-form-full': { base: '#10b981', strong: '#047857' },
+}
+/** Sets `--tier` and `--tier-strong` for the element and what is in it. */
+export const tierColors = (tier: TierId) =>
+  ({ '--tier': TIER_COLOR[tier].base, '--tier-strong': TIER_COLOR[tier].strong }) as CSSProperties
+
 // 3.19b tier picker: neutral tiles, a lightly tinted icon each, badges on three tiers only (user's choice).
 export const TIER_ICON: Record<TierId, { glyph: string; tint: string }> = {
   'final-form': { glyph: '🏁', tint: 'bg-sky-500/10' },
@@ -103,11 +122,16 @@ export function useTierSets(dataset: PokemonDataset | null): TierSlugSets | null
   return useMemo(() => (dataset ? tierSlugSets(Object.values(dataset.pokemon), TIER_PREDICATES) : null), [dataset])
 }
 
-/** How far a list is towards its goal: only what the goal asks for counts. Zeros until the dataset loads. */
-export function listProgress(list: PokemonList, sets: TierSlugSets | null) {
-  const { tier } = resolveListTiers(list)
+/** How far a list is towards a tier: only what the tier asks for counts. Zeros until the dataset loads. */
+export function tierProgress(list: PokemonList, tier: TierId, sets: TierSlugSets | null) {
   const inTier = sets?.[tier]
   const total = inTier?.size ?? 0
   const owned = inTier ? list.ownedIds.filter((slug) => inTier.has(slug)).length : 0
   return { tier, owned, total, percent: total > 0 ? Math.round((owned / total) * 100) : 0 }
+}
+
+/** The list's tier and its final goal, the plan. The goal is the tier itself while no bigger plan is decided. */
+export function listProgress(list: PokemonList, sets: TierSlugSets | null) {
+  const { tier, layoutTier } = planState(list, sets)
+  return { ...tierProgress(list, tier, sets), goal: tierProgress(list, layoutTier, sets) }
 }

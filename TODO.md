@@ -1024,6 +1024,12 @@ even if the `3.X` task order below does.
       `lib/tiers.ts`, from `TROPHY_TIER_ORDER`). A list named after its tier keeps the plain name (`TIER_NAMES`): a number
       in it would be wrong after a change of tier. The number is the size, not a step: #2 is not inside #3. Tests: web unit,
       e2e `family-real` walks Home, trophies, Dashboard, Lists and new list looking for a tier without its number.
+- [x] **3.113 The list's goal in big** ✅ **Done 2026-12-30.** On `/lists` each list is a card with `#1 tier → #4 goal` (the plan)
+      and a bar for each; one without a bigger plan has a single tier and bar. Below, `GoalCards` (replaces `GoalTable`): the
+      final goal of the active list in big ("Your goal"), with its progress, the example Pokémon and what is left to add
+      after the tier (from the real tier sets, never one the list has); the other four small beside it, in the order of
+      their numbers. A tap on one brings it to the big card to compare and changes nothing in the list. One color per tier,
+      shorter goal descriptions (also in the tier picker). Tests: GoalCards, ListsPage, AppRoutes, e2e `new-user`, `family-real`.
 - [ ] **3.77 Hosted deploy pipeline** (2026-11-15). Second workflow/host integration for the hosted edition (Cloudflare Pages or Netlify), `VITE_BASE` for the root path, SPA fallback, env + redirect URLs documented. Needs the user's host account; re-check the host's current terms. Sonnet high.
       Tests: `edition.test.ts` for `VITE_BASE`, bundle grep (community build has no Supabase URL / donate URL, hosted has
       both), e2e smoke on the hosted preview build (served from `/`, deep link to /settings works). Manual: open the

@@ -207,6 +207,13 @@ test('on the narrowest phone nothing sticks out', async ({ page }) => {
     expect(box.x).toBeGreaterThanOrEqual(0)
     expect(box.x + box.width).toBeLessThanOrEqual(320)
   }
+  // The longest tier names (3.112).
+  await open(page, { tier: 'living-form', layoutTier: 'living-form-full' })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+  for (const name of ['Tier', 'Plan']) {
+    const box = (await page.getByRole('combobox', { name, exact: true }).boundingBox())!
+    expect(box.x + box.width, name).toBeLessThanOrEqual(320 - 16)
+  }
   await page.screenshot({ path: `e2e/results/family-real-320-${test.info().project.name}.png` })
 })
 
@@ -237,25 +244,37 @@ test('each option says what it does in a few words, inside the screen (3.110)', 
   }
 })
 
-test('Lists page: each goal opens examples that match its ✓, with real data and inside the screen (3.111)', async ({ page }, info) => {
-  if (info.project.use.hasTouch) await page.setViewportSize({ width: 320, height: 700 })
-  await open(page, { tier: 'living-lite', ownedIds: ['bulbasaur', 'venusaur-f'] })
+test('Lists page: tier → goal, and each goal in big with examples that match the real rules, inside the screen (3.113)', async ({ page }, info) => {
+  const touch = Boolean(info.project.use.hasTouch)
+  if (touch) await page.setViewportSize({ width: 320, height: 700 })
+  const ownedIds = ['pikachu', 'venusaur', 'venusaur-f']
+  await open(page, { tier: 'final-form', layoutTier: 'living-form', ownedIds })
   await page.goto('./lists')
-  await expect(page.getByRole('listitem').filter({ hasText: 'Real' })).toContainText(/#3 Living Lite1 \/ \d+/) // the ♀ isn't asked for
-  const table = page.getByRole('table', { name: 'Compare goals' })
+  const asks = (tier: TierId, slug: string) => TIERS[tier].predicate(dataset.pokemon[slug])
+  const total = (tier: TierId) => all.filter((e) => TIERS[tier].predicate(e)).length
+  const row = page.getByRole('listitem').filter({ hasText: 'Real' })
+  await expect(row).toContainText(new RegExp(`#1 Final Form.*#4 Living Form.*1 / ${total('final-form')}.*2 / ${total('living-form')}`)) // the ♀ isn't asked for
+
+  const goals = page.getByRole('region', { name: 'Goals' })
+  const big = goals.getByRole('article')
   for (const [tier, name] of [
-    ['living-lite', '#3 Living Lite'], ['final-form', '#1 Final Form'], ['final-form-full', '#2 Final Form Full'],
-    ['living-form', '#4 Living Form'], ['living-form-full', '#5 Living Form Full'],
+    ['living-form', '#4 Living Form'], ['living-form-full', '#5 Living Form Full'], ['living-lite', '#3 Living Lite'],
+    ['final-form-full', '#2 Final Form Full'], ['final-form', '#1 Final Form'],
   ] as const) {
-    const goal = table.getByRole('button', { name, exact: true })
-    if (tier !== 'living-lite') await press(goal) // the active list's goal is open already
-    await expect(goal).toHaveAttribute('aria-expanded', 'true')
-    const asks = (slug: string) => TIERS[tier].predicate(dataset.pokemon[slug])
-    const ticks = await table.getByRole('row').filter({ has: page.getByRole('button', { name, exact: true }) }).getByRole('cell').allTextContents()
-    expect(ticks.slice(0, 3).map((t) => t.includes('Yes')), name).toEqual([asks('charmander'), asks('gastrodon-east'), asks('pyroar-female')])
-    expect(Number(ticks[3])).toBe(all.filter((e) => TIERS[tier].predicate(e)).length)
+    if (tier !== 'living-form') await press(goals.getByRole('button', { name, exact: true })) // the list's goal is there already
+    await expect(big.getByRole('heading', { name, exact: true })).toBeInViewport()
+    await expect(big.getByText('Your goal')).toHaveCount(tier === 'living-form' ? 1 : 0)
+    await expect(goals.getByText('Your goal')).toHaveCount(1)
+    await expect(big).toContainText(`${total(tier)}${Math.ceil(total(tier) / 30)} boxes`)
+    await expect(big).toContainText(`${ownedIds.filter((slug) => asks(tier, slug)).length} / ${total(tier)}`)
     for (const [slug, label] of [['charmander', 'Charmander'], ['charizard', 'Charizard'], ['gastrodon-west', 'Gastrodon (West)'], ['gastrodon-east', 'Gastrodon (East)'], ['pyroar-male', 'Pyroar ♂'], ['pyroar-female', 'Pyroar ♀']]) {
-      await expect(table.getByRole('img', { name: asks(slug) ? label : `${label} (not needed)`, exact: true }), `${name} ${slug}`).toHaveCount(1)
+      const examples = big.getByRole('group', { name: /^(Evolutions|Forms|Male & female)$/ })
+      await expect(examples.getByRole('img', { name: asks(tier, slug) ? label : `${label} (not needed)`, exact: true }), `${name} ${slug}`).toHaveCount(1)
+    }
+    const growth = await big.getByRole('group', { name: 'After #1 Final Form you still add' }).getByRole('img').evaluateAll((imgs) => imgs.map((i) => i.getAttribute('alt')!))
+    expect(growth.length, name).toBe(tier === 'final-form' ? 0 : 9)
+    for (const added of growth) {
+      expect(all.some((e) => e.name === added && asks(tier, e.slug) && !asks('final-form', e.slug) && !ownedIds.includes(e.slug)), `${name}: ${added}`).toBe(true)
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), name).toBeLessThanOrEqual(0)
   }

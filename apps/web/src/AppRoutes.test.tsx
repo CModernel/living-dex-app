@@ -43,7 +43,7 @@ test('renders ListsPage at /lists', () => {
 test('the old /tiers address leads to the goals on the Lists page (3.111)', () => {
   renderAt('/tiers')
   expect(screen.getByRole('heading', { name: 'Lists' })).toBeInTheDocument()
-  expect(screen.getByRole('table', { name: 'Compare goals' })).toBeInTheDocument()
+  expect(screen.getByRole('region', { name: 'Goals' })).toBeInTheDocument()
 })
 
 test('renders SettingsPage at /settings', () => {

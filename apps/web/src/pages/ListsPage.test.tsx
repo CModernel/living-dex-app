@@ -17,7 +17,7 @@ const dataset = {
     ['bulbasaur', 'venusaur'].map((slug, i) => [
       slug,
       { slug, csvKeyword: slug, name: slug, species: slug, dex: `000${i + 1}`, sortIndex: i, generation: 1,
-        evolutionStage: i ? 'final' : 'pre', isAlternateForm: false, isGenderVariant: false, isRegionalForm: false },
+        evolutionStage: i ? 'final' : 'pre', isAlternateForm: false, isGenderVariant: false, isRegionalForm: false, sprites: { id: String(i), hasFemale: false, hasShinyFemale: false } },
     ]),
   ),
 } as unknown as PokemonDataset
@@ -52,6 +52,9 @@ function seedLists(...names: string[]) {
   seedState(lists, { activeListId: lists.at(-1)?.id ?? null })
 }
 
+// The name is also in the big card of its goal.
+const listButton = (name: string) => screen.getByRole('button', { name })
+
 test('shows an empty-state prompt when there are no lists yet', () => {
   renderListsPage()
 
@@ -72,35 +75,35 @@ test('"+" opens the tier picker; tapping a tier creates the list, marks it activ
   renderListsPage()
 
   fireEvent.click(screen.getByRole('button', { name: /create new list/i }))
-  // The goals table behind the dialog has a button with the same name.
+  // The goals behind the dialog has a button with the same name.
   const tile = await within(screen.getByRole('dialog')).findByRole('button', { name: '#1 Final Form' })
   await waitFor(() => expect(tile).toBeEnabled())
   fireEvent.click(tile)
 
-  await waitFor(() => expect(screen.getByText('My Living Dex')).toBeInTheDocument())
-  expect(screen.getByText('My Living Dex').closest('li')).toHaveClass('bg-brand/15')
+  await waitFor(() => expect(listButton('My Living Dex')).toBeInTheDocument())
+  expect(listButton('My Living Dex')).toHaveAttribute('aria-pressed', 'true')
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 })
 
 test('clicking a different list switches which one is marked active', async () => {
   seedLists('First', 'Second')
   renderListsPage()
-  await waitFor(() => expect(screen.getByText('Second')).toBeInTheDocument())
+  await waitFor(() => expect(listButton('Second')).toBeInTheDocument())
 
   // Second is active right after creation; First is not.
-  await waitFor(() => expect(screen.getByText('Second').closest('li')).toHaveClass('bg-brand/15'))
-  expect(screen.getByText('First').closest('li')).not.toHaveClass('bg-brand/15')
+  await waitFor(() => expect(listButton('Second')).toHaveAttribute('aria-pressed', 'true'))
+  expect(listButton('First')).toHaveAttribute('aria-pressed', 'false')
 
-  fireEvent.click(screen.getByText('First'))
+  fireEvent.click(listButton('First'))
 
-  await waitFor(() => expect(screen.getByText('First').closest('li')).toHaveClass('bg-brand/15'))
-  expect(screen.getByText('Second').closest('li')).not.toHaveClass('bg-brand/15')
+  await waitFor(() => expect(listButton('First')).toHaveAttribute('aria-pressed', 'true'))
+  expect(listButton('Second')).toHaveAttribute('aria-pressed', 'false')
 })
 
 test('deleting a list removes it after confirming in the dialog', async () => {
   seedLists('Shinies')
   renderListsPage()
-  await waitFor(() => expect(screen.getByText('Shinies')).toBeInTheDocument())
+  await waitFor(() => expect(listButton('Shinies')).toBeInTheDocument())
 
   fireEvent.click(await screen.findByRole('button', { name: /actions for shinies/i }))
   fireEvent.click(screen.getByRole('menuitem', { name: /delete shinies/i }))
@@ -115,32 +118,32 @@ test('deleting a list removes it after confirming in the dialog', async () => {
 test('cancelling the delete dialog keeps the list', async () => {
   seedLists('Shinies')
   renderListsPage()
-  await waitFor(() => expect(screen.getByText('Shinies')).toBeInTheDocument())
+  await waitFor(() => expect(listButton('Shinies')).toBeInTheDocument())
 
   fireEvent.click(await screen.findByRole('button', { name: /actions for shinies/i }))
   fireEvent.click(screen.getByRole('menuitem', { name: /delete shinies/i }))
 
   fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-  expect(screen.getByText('Shinies')).toBeInTheDocument()
+  expect(listButton('Shinies')).toBeInTheDocument()
 })
 
 test('clicking delete does not also switch the active list via the row handler', async () => {
   seedLists('First', 'Second')
   renderListsPage()
-  await waitFor(() => expect(screen.getByText('Second').closest('li')).toHaveClass('bg-brand/15'))
+  await waitFor(() => expect(listButton('Second')).toHaveAttribute('aria-pressed', 'true'))
 
   // Clicking First's delete button (declined) must not switch active to First via bubbling.
   fireEvent.click(await screen.findByRole('button', { name: /actions for first/i }))
   fireEvent.click(screen.getByRole('menuitem', { name: /delete first/i }))
-  expect(screen.getByText('Second').closest('li')).toHaveClass('bg-brand/15')
-  expect(screen.getByText('First').closest('li')).not.toHaveClass('bg-brand/15')
+  expect(listButton('Second')).toHaveAttribute('aria-pressed', 'true')
+  expect(listButton('First')).toHaveAttribute('aria-pressed', 'false')
 })
 
 test('edit dialog renames the list and sets an icon', async () => {
   seedLists('Dex')
   renderListsPage()
-  await screen.findByText('Dex')
+  await screen.findByRole('button', { name: 'Dex' })
 
   fireEvent.click(await screen.findByRole('button', { name: /actions for dex/i }))
   fireEvent.click(screen.getByRole('menuitem', { name: /edit dex/i }))
@@ -148,7 +151,7 @@ test('edit dialog renames the list and sets an icon', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Icon ⭐' }))
   fireEvent.click(screen.getByRole('button', { name: /^save$/i }))
 
-  expect(await screen.findByText('Base Dex')).toBeInTheDocument()
+  expect(await screen.findByRole('button', { name: 'Base Dex' })).toBeInTheDocument()
   expect(screen.getByText('⭐')).toBeInTheDocument()
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 })
@@ -156,7 +159,7 @@ test('edit dialog renames the list and sets an icon', async () => {
 test('clone asks for a name (prefilled "(copy)") and creates the copy', async () => {
   seedLists('Dex')
   renderListsPage()
-  await screen.findByText('Dex')
+  await screen.findByRole('button', { name: 'Dex' })
 
   fireEvent.click(await screen.findByRole('button', { name: /actions for dex/i }))
   fireEvent.click(screen.getByRole('menuitem', { name: /clone dex/i }))
@@ -164,14 +167,14 @@ test('clone asks for a name (prefilled "(copy)") and creates the copy', async ()
   expect(input).toHaveValue('Dex (copy)')
   fireEvent.change(input, { target: { value: 'Dex backup' } })
   fireEvent.click(screen.getByRole('button', { name: 'Create copy' }))
-  expect(await screen.findByText('Dex backup')).toBeInTheDocument()
+  expect(await screen.findByRole('button', { name: 'Dex backup' })).toBeInTheDocument()
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 })
 
 test('cancelling the clone dialog creates nothing', async () => {
   seedLists('Dex')
   renderListsPage()
-  await screen.findByText('Dex')
+  await screen.findByRole('button', { name: 'Dex' })
   fireEvent.click(await screen.findByRole('button', { name: /actions for dex/i }))
   fireEvent.click(screen.getByRole('menuitem', { name: /clone dex/i }))
   fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
@@ -181,7 +184,7 @@ test('cancelling the clone dialog creates nothing', async () => {
 test('cancelling the edit dialog keeps the list unchanged', async () => {
   seedLists('Dex')
   renderListsPage()
-  await screen.findByText('Dex')
+  await screen.findByRole('button', { name: 'Dex' })
 
   fireEvent.click(await screen.findByRole('button', { name: /actions for dex/i }))
   fireEvent.click(screen.getByRole('menuitem', { name: /edit dex/i }))
@@ -189,7 +192,7 @@ test('cancelling the edit dialog keeps the list unchanged', async () => {
   fireEvent.click(screen.getByRole('button', { name: /^cancel$/i }))
 
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-  expect(screen.getByText('Dex')).toBeInTheDocument()
+  expect(listButton('Dex')).toBeInTheDocument()
   expect(screen.queryByText('Changed')).not.toBeInTheDocument()
 })
 
@@ -203,26 +206,45 @@ test('the Plan choices in the edit dialog are the tier itself and bigger tiers t
   expect(Array.from(select.querySelectorAll('option')).map((o) => o.textContent)).toEqual(['#3 Living Lite'])
 })
 
-test('each list says its goal and how far it is, counting only what the goal asks for (3.111)', async () => {
+test('a list whose goal is its own tier has one bar, counting only what the tier asks for (3.111, 3.113)', async () => {
   // Bulbasaur is owned but Final Form doesn't ask for it.
   seedState([testList('a', 'Finals', { tier: 'final-form', ownedIds: ['bulbasaur', 'venusaur'] }), testList('bb', 'All', { tier: 'living-lite' })])
   renderListsPage()
-  const row = (await screen.findByText('Finals')).closest('li')!
+  const row = (await screen.findByRole('button', { name: 'Finals' })).closest('li')!
   await waitFor(() => expect(row).toHaveTextContent('#1 Final Form1 / 1'))
   expect(screen.getByRole('progressbar', { name: 'Finals progress' })).toHaveAttribute('aria-valuenow', '100')
-  expect(screen.getByText('All').closest('li')).toHaveTextContent('#3 Living Lite0 / 2')
+  expect(within(row).getAllByRole('progressbar')).toHaveLength(1)
+  expect(screen.getByRole('button', { name: 'All' }).closest('li')).toHaveTextContent('#3 Living Lite0 / 2')
   expect(screen.getByRole('progressbar', { name: 'All progress' })).toHaveAttribute('aria-valuenow', '0')
 })
 
-test("the goal of the active list starts open, and follows it when another list is picked (3.111)", async () => {
-  seedState([testList('a', 'Finals', { tier: 'final-form' }), testList('bb', 'All', { tier: 'living-lite' })])
+test('a list planned for more says tier → goal, with the progress of each (3.113)', async () => {
+  seedState([testList('a', 'Dex', { tier: 'final-form', layoutTier: 'living-lite', ownedIds: ['venusaur'] })])
   renderListsPage()
-  const goal = (name: string) => screen.getByRole('button', { name })
-  await waitFor(() => expect(goal('#1 Final Form')).toHaveAttribute('aria-expanded', 'true'))
-  expect(goal('#3 Living Lite')).toHaveAttribute('aria-expanded', 'false')
-  fireEvent.click(await screen.findByText('All'))
-  expect(goal('#3 Living Lite')).toHaveAttribute('aria-expanded', 'true')
-  expect(goal('#1 Final Form')).toHaveAttribute('aria-expanded', 'false')
+  const row = (await screen.findByRole('button', { name: 'Dex' })).closest('li')!
+  await waitFor(() => expect(row).toHaveTextContent(/#1 Final Form→growing to.*#3 Living LiteNow1 \/ 1Goal1 \/ 2/))
+  expect(screen.getByRole('progressbar', { name: 'Dex progress' })).toHaveAttribute('aria-valuenow', '100')
+  expect(screen.getByRole('progressbar', { name: 'Dex goal progress' })).toHaveAttribute('aria-valuenow', '50')
+})
+
+test("picking a list puts its final goal in big, and so does changing its plan (3.113)", async () => {
+  seedState([testList('a', 'Finals', { tier: 'final-form', layoutTier: 'final-form' }), testList('bb', 'All', { tier: 'final-form', layoutTier: 'living-lite' })])
+  renderListsPage()
+  await waitFor(() => expect(screen.getByRole('article')).toHaveAccessibleName('#1 Final Form'))
+  expect(screen.getByRole('button', { name: 'Finals' })).toHaveAttribute('aria-pressed', 'true')
+  fireEvent.click(screen.getByRole('button', { name: 'All' }))
+  expect(screen.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true')
+  expect(screen.getByRole('article')).toHaveAccessibleName('#3 Living Lite')
+  // Comparing changes nothing in the list.
+  fireEvent.click(screen.getByRole('button', { name: '#5 Living Form Full' }))
+  expect(screen.getByRole('article')).toHaveAccessibleName('#5 Living Form Full')
+  expect(screen.getByRole('button', { name: 'All' }).closest('li')).toHaveTextContent('#3 Living Lite')
+
+  fireEvent.click(screen.getByRole('button', { name: /actions for all/i }))
+  fireEvent.click(screen.getByRole('menuitem', { name: /edit all/i }))
+  fireEvent.change(screen.getByLabelText(/^plan/i), { target: { value: 'living-form' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+  expect(screen.getByRole('article')).toHaveAccessibleName('#4 Living Form')
 })
 
 test("a link to #goals scrolls there, and the dialog's own link closes it (3.111)", async () => {
@@ -231,7 +253,7 @@ test("a link to #goals scrolls there, and the dialog's own link closes it (3.111
   try {
     seedLists('Dex')
     renderListsPage()
-    await screen.findByText('Dex')
+    await screen.findByRole('button', { name: 'Dex' })
     expect(scrolled).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: /create new list/i }))
     fireEvent.click(screen.getByRole('link', { name: "What's the difference?" }))
