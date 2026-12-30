@@ -1019,6 +1019,11 @@ even if the `3.X` task order below does.
       each one adds (`GoalTable`); a tap opens its description and the same example Pokémon, the ones not needed greyed
       out. `/tiers` and every link to it lead there; the circles diagram is gone. The goal descriptions are worded alike,
       also in the tier picker. Tests: GoalTable, ListsPage, AppRoutes, e2e `new-user` and `family-real`.
+- [x] **3.112 Numbered tiers** ✅ **Done 2026-12-30.** Every tier shows its number, smallest to biggest: `#1 Final Form`,
+      `#2 Final Form Full`, `#3 Living Lite`, `#4 Living Form`, `#5 Living Form Full`. One place decides it (`TIER_LABELS` in
+      `lib/tiers.ts`, from `TROPHY_TIER_ORDER`). A list named after its tier keeps the plain name (`TIER_NAMES`): a number
+      in it would be wrong after a change of tier. The number is the size, not a step: #2 is not inside #3. Tests: web unit,
+      e2e `family-real` walks Home, trophies, Dashboard, Lists and new list looking for a tier without its number.
 - [ ] **3.77 Hosted deploy pipeline** (2026-11-15). Second workflow/host integration for the hosted edition (Cloudflare Pages or Netlify), `VITE_BASE` for the root path, SPA fallback, env + redirect URLs documented. Needs the user's host account; re-check the host's current terms. Sonnet high.
       Tests: `edition.test.ts` for `VITE_BASE`, bundle grep (community build has no Supabase URL / donate URL, hosted has
       both), e2e smoke on the hosted preview build (served from `/`, deep link to /settings works). Manual: open the

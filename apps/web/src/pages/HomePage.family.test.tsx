@@ -210,7 +210,7 @@ test('100% through the family is not a complete tier, and earns nothing', async 
   expect(screen.queryByText(/complete!/)).not.toBeInTheDocument()
   const medals = () => within(screen.getByRole('region', { name: 'Trophies' })).getAllByRole('img').map((m) => m.getAttribute('aria-label'))
   const before = medals()
-  expect(before.filter((m) => /Final Form .*\(earned\)/.test(m!))).toEqual([])
+  expect(before.filter((m) => /#1 Final Form .*\(earned\)/.test(m!))).toEqual([])
   fireEvent.click(familyBox())
   await waitFor(() => expect(progressText()).toBe('0 / 2 owned'))
   expect(medals()).toEqual(before)
@@ -222,7 +222,7 @@ test('the dashboard counts what is owned, with or without the family', async () 
   for (const countFamily of [true, false]) {
     seedState([familyList('seed', 'My Living Dex', { ownedIds: ['ivysaur', 'charizard'], settings: { countFamily } })])
     const { container } = page(<DashboardPage />)
-    await screen.findByText(/Final Form · 1 \/ 4/)
+    await screen.findByText(/#1 Final Form · 1 \/ 4/)
     texts.push(container.textContent)
     cleanup()
   }

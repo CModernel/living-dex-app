@@ -16,7 +16,7 @@ test('shows the message, a "Plan for bigger goal" button and "Not now" (= same a
   const onPlan = vi.fn()
   render(<PlanBanner sets={sets} tier="final-form" onPlan={onPlan} />)
   const banner = screen.getByRole('region', { name: 'Plan your boxes' })
-  expect(banner).toHaveTextContent('Planning to grow beyond Final Form? Reserve the slots now.')
+  expect(banner).toHaveTextContent('Planning to grow beyond #1 Final Form? Reserve the slots now.')
   fireEvent.click(within(banner).getByRole('button', { name: 'Not now' }))
   expect(onPlan).toHaveBeenCalledWith('final-form')
 })
@@ -29,10 +29,10 @@ test('the button opens the goals (only bigger tiers containing the tier) and cho
   const popover = screen.getByRole('dialog', { name: 'Choose a bigger goal' })
   // Living Lite does not contain c, so it is never offered.
   expect(within(popover).getAllByRole('button').map((b) => b.textContent)).toEqual([
-    'Living Form3 Pokémon',
-    'Living Form FullRecommended4 Pokémon',
+    '#4 Living Form3 Pokémon',
+    '#5 Living Form FullRecommended4 Pokémon',
   ])
-  fireEvent.click(within(popover).getByRole('button', { name: /Living Form Full/ }))
+  fireEvent.click(within(popover).getByRole('button', { name: /#5 Living Form Full/ }))
   expect(onPlan).toHaveBeenCalledWith('living-form-full')
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 })
@@ -42,8 +42,8 @@ test('the plan the list had before is marked "Your previous plan", in its place 
   fireEvent.click(screen.getByRole('button', { name: /Plan for bigger goal/ }))
   const popover = screen.getByRole('dialog', { name: 'Choose a bigger goal' })
   expect(within(popover).getAllByRole('button').map((b) => b.textContent)).toEqual([
-    'Living Form3 Pokémon',
-    'Living Form FullYour previous planRecommended4 Pokémon',
+    '#4 Living Form3 Pokémon',
+    '#5 Living Form FullYour previous planRecommended4 Pokémon',
   ])
 })
 

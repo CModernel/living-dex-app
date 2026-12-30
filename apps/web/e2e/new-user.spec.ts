@@ -25,7 +25,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await expect(picker.getByText('Quickest goal')).toBeVisible()
     await expect(picker.getByText('13', { exact: true }).first()).toBeVisible()
     await page.screenshot({ path: `e2e/results/tier-picker-${scheme}.png`, fullPage: true })
-    await picker.getByRole('button', { name: 'Final Form', exact: true }).click()
+    await picker.getByRole('button', { name: '#1 Final Form', exact: true }).click()
 
     // Final Form: only fully evolved entries (mon-2, mon-5, ...). Box/Slot locked until the plan is decided.
     await expect(page.getByText('Mon 2', { exact: true })).toBeVisible()
@@ -38,9 +38,9 @@ for (const scheme of ['light', 'dark'] as const) {
     const goals = page.getByRole('dialog', { name: 'Choose a bigger goal' })
     await expect(goals.getByRole('button')).toHaveCount(3) // 3 bigger goals
     // Smallest first, with the total (3.107).
-    await expect(goals.getByRole('button')).toHaveText([/^Living Lite40 Pokémon$/, /^Living Form40 Pokémon$/, /^Living Form FullRecommended40 Pokémon$/])
+    await expect(goals.getByRole('button')).toHaveText([/^#3 Living Lite40 Pokémon$/, /^#4 Living Form40 Pokémon$/, /^#5 Living Form FullRecommended40 Pokémon$/])
     await page.screenshot({ path: `e2e/results/plan-goals-${scheme}.png` })
-    await goals.getByRole('button', { name: /Living Form Full/ }).click()
+    await goals.getByRole('button', { name: /#5 Living Form Full/ }).click()
     await expect(banner).toHaveCount(0)
     const plan = page.getByRole('combobox', { name: 'Plan' })
     await expect(plan).toHaveValue('living-form-full')
@@ -51,8 +51,8 @@ for (const scheme of ['light', 'dark'] as const) {
     for (const i of [2, 5, 8, 11, 14, 17, 20, 23, 26, 29, 32, 35, 38]) {
       await page.getByRole('checkbox', { name: `Mark Mon ${i} as owned`, exact: true }).check()
     }
-    await expect(page.getByText('Final Form complete!')).toBeVisible()
-    await page.getByRole('button', { name: 'Advance to Living Form', exact: true }).click()
+    await expect(page.getByText('#1 Final Form complete!')).toBeVisible()
+    await page.getByRole('button', { name: 'Advance to #4 Living Form', exact: true }).click()
     await expect(page.getByText('Mon 1', { exact: true })).toBeVisible()
     await expect(page.getByRole('region', { name: 'Plan your boxes' })).toHaveCount(0)
     await expect(page.getByRole('checkbox', { name: 'Mark Mon 2 as owned', exact: true })).toBeChecked()

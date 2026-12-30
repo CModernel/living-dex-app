@@ -78,7 +78,7 @@ import { ShinyContext, SpritesContext } from '../hooks/useSpriteSource'
 import { capabilities } from '../lib/edition'
 import { useIsHydrated, useUserState } from '../state/UserStateContext'
 import { useLists } from '../hooks/useLists'
-import { TIER_LABELS, TROPHY_TIER_ORDER, useTierSets } from '../lib/tiers'
+import { TIER_LABELS, TIER_NAMES, TROPHY_TIER_ORDER, useTierSets } from '../lib/tiers'
 import { useColumnOrder } from '../hooks/useColumnOrder'
 import { useColumnSizing } from '../hooks/useColumnSizing'
 import { useColumnVisibility } from '../hooks/useColumnVisibility'
@@ -949,7 +949,7 @@ function HomePage() {
             </div>
             {/* 3.19b: Tier and the box plan on one line. */}
             <div className="mb-4 flex flex-wrap items-center gap-3">
-              <label className="flex items-center gap-2 text-sm">
+              <label className="flex min-w-0 items-center gap-2 text-sm">
                 Tier
                 <select value={tierId} onChange={(e) => changeTier(e.target.value as TierId)} className="btn select">
                   {TROPHY_TIER_ORDER.map((id) => (
@@ -1230,7 +1230,7 @@ function HomePage() {
           }}
           onMigrate={() => {
             // The copy has the new tier and no plan yet: its banner asks, like any new tier.
-            cloneList(activeList.id, { name: `${activeList.name} (${TIER_LABELS[pendingTier]})`, tier: pendingTier, layoutTier: null })
+            cloneList(activeList.id, { name: `${activeList.name} (${TIER_NAMES[pendingTier]})`, tier: pendingTier, layoutTier: null })
             setPendingTier(null)
           }}
         />

@@ -1,8 +1,8 @@
 # Living Dex App
 
 Web and mobile app for tracking a Pokémon Living Dex — mark which entries you own across one or
-more custom lists, each with its own tier (Living Form Full, Living Form, Living Lite, Final Form Full, Final Form)
-and a box plan so Box/Slot stay put when the collection grows.
+more custom lists, each with its own tier (#1 Final Form, #2 Final Form Full, #3 Living Lite,
+#4 Living Form, #5 Living Form Full) and a box plan so Box/Slot stay put when the collection grows.
 TypeScript monorepo sharing business logic between a React 19 web app and a React Native + Expo
 mobile app.
 

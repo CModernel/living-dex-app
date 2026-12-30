@@ -73,7 +73,7 @@ test('"+" opens the tier picker; tapping a tier creates the list, marks it activ
 
   fireEvent.click(screen.getByRole('button', { name: /create new list/i }))
   // The goals table behind the dialog has a button with the same name.
-  const tile = await within(screen.getByRole('dialog')).findByRole('button', { name: 'Final Form' })
+  const tile = await within(screen.getByRole('dialog')).findByRole('button', { name: '#1 Final Form' })
   await waitFor(() => expect(tile).toBeEnabled())
   fireEvent.click(tile)
 
@@ -200,7 +200,7 @@ test('the Plan choices in the edit dialog are the tier itself and bigger tiers t
   fireEvent.click(screen.getByRole('menuitem', { name: /edit dex/i }))
   const select = screen.getByLabelText(/^plan/i)
   await waitFor(() => expect(select.querySelectorAll('option')).toHaveLength(1))
-  expect(Array.from(select.querySelectorAll('option')).map((o) => o.textContent)).toEqual(['Living Lite'])
+  expect(Array.from(select.querySelectorAll('option')).map((o) => o.textContent)).toEqual(['#3 Living Lite'])
 })
 
 test('each list says its goal and how far it is, counting only what the goal asks for (3.111)', async () => {
@@ -208,9 +208,9 @@ test('each list says its goal and how far it is, counting only what the goal ask
   seedState([testList('a', 'Finals', { tier: 'final-form', ownedIds: ['bulbasaur', 'venusaur'] }), testList('bb', 'All', { tier: 'living-lite' })])
   renderListsPage()
   const row = (await screen.findByText('Finals')).closest('li')!
-  await waitFor(() => expect(row).toHaveTextContent('Final Form1 / 1'))
+  await waitFor(() => expect(row).toHaveTextContent('#1 Final Form1 / 1'))
   expect(screen.getByRole('progressbar', { name: 'Finals progress' })).toHaveAttribute('aria-valuenow', '100')
-  expect(screen.getByText('All').closest('li')).toHaveTextContent('Living Lite0 / 2')
+  expect(screen.getByText('All').closest('li')).toHaveTextContent('#3 Living Lite0 / 2')
   expect(screen.getByRole('progressbar', { name: 'All progress' })).toHaveAttribute('aria-valuenow', '0')
 })
 
@@ -218,11 +218,11 @@ test("the goal of the active list starts open, and follows it when another list 
   seedState([testList('a', 'Finals', { tier: 'final-form' }), testList('bb', 'All', { tier: 'living-lite' })])
   renderListsPage()
   const goal = (name: string) => screen.getByRole('button', { name })
-  await waitFor(() => expect(goal('Final Form')).toHaveAttribute('aria-expanded', 'true'))
-  expect(goal('Living Lite')).toHaveAttribute('aria-expanded', 'false')
+  await waitFor(() => expect(goal('#1 Final Form')).toHaveAttribute('aria-expanded', 'true'))
+  expect(goal('#3 Living Lite')).toHaveAttribute('aria-expanded', 'false')
   fireEvent.click(await screen.findByText('All'))
-  expect(goal('Living Lite')).toHaveAttribute('aria-expanded', 'true')
-  expect(goal('Final Form')).toHaveAttribute('aria-expanded', 'false')
+  expect(goal('#3 Living Lite')).toHaveAttribute('aria-expanded', 'true')
+  expect(goal('#1 Final Form')).toHaveAttribute('aria-expanded', 'false')
 })
 
 test("a link to #goals scrolls there, and the dialog's own link closes it (3.111)", async () => {

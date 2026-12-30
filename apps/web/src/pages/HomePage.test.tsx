@@ -1052,8 +1052,8 @@ test('medals come from every tier at once and ignore the tier dropdown (3.14b)',
 
   // Charizard is the only Final Form entry, so owning it completes that tier but only half of Living Form.
   const panel = () => screen.getByRole('region', { name: 'Trophies' })
-  await waitFor(() => expect(within(panel()).getByRole('img', { name: 'Final Form 100% (earned)' })).toBeInTheDocument())
-  expect(within(panel()).queryByRole('img', { name: /Living Form 100%/ })).not.toBeInTheDocument()
+  await waitFor(() => expect(within(panel()).getByRole('img', { name: '#1 Final Form 100% (earned)' })).toBeInTheDocument())
+  expect(within(panel()).queryByRole('img', { name: /#4 Living Form 100%/ })).not.toBeInTheDocument()
   const earnedBefore = within(panel()).getAllByRole('img').map((m) => m.getAttribute('aria-label'))
 
   fireEvent.change(screen.getByLabelText(/tier/i), { target: { value: 'final-form' } })
@@ -1119,7 +1119,7 @@ test('a new user picks a tier from big tiles; Box/Slot stay locked until the pla
   expect(within(picker).getByText('Classic')).toBeInTheDocument()
   expect(within(picker).getByText('Everything')).toBeInTheDocument()
   expect(within(picker).getByRole('link', { name: "What's the difference?" })).toBeInTheDocument()
-  const tile = await within(picker).findByRole('button', { name: 'Final Form' })
+  const tile = await within(picker).findByRole('button', { name: '#1 Final Form' })
   await waitFor(() => expect(tile).toBeEnabled())
   fireEvent.click(tile)
   fireEvent.click(tile) // a double tap must not create a second list
@@ -1136,11 +1136,11 @@ test('a new user picks a tier from big tiles; Box/Slot stay locked until the pla
   fireEvent.click(within(banner).getByRole('button', { name: /Plan for bigger goal/ }))
   const popover = screen.getByRole('dialog', { name: 'Choose a bigger goal' })
   expect(within(popover).getAllByRole('button').map((b) => b.textContent)).toEqual([
-    'Living Lite2 Pokémon',
-    'Living Form2 Pokémon',
-    'Living Form FullRecommended3 Pokémon',
+    '#3 Living Lite2 Pokémon',
+    '#4 Living Form2 Pokémon',
+    '#5 Living Form FullRecommended3 Pokémon',
   ])
-  fireEvent.click(within(popover).getByRole('button', { name: /Living Form Full/ }))
+  fireEvent.click(within(popover).getByRole('button', { name: /#5 Living Form Full/ }))
 
   await waitFor(() => expect(screen.queryByRole('region', { name: 'Plan your boxes' })).not.toBeInTheDocument())
   expect(screen.getByRole('combobox', { name: 'Plan' })).toHaveValue('living-form-full')
@@ -1173,7 +1173,7 @@ test('"same as tier" keeps the plan on the same tier and unlocks Box/Slot; the p
   await waitFor(() => expect(slotOf('Charizard')).toEqual(['1', '2']))
 })
 
-test('Living Form Full has nothing bigger: no banner, Box/Slot visible straight away (3.19b)', async () => {
+test('#5 Living Form Full has nothing bigger: no banner, Box/Slot visible straight away (3.19b)', async () => {
   seedTieredList({ tier: 'living-form-full' })
   renderWithData()
   await waitFor(() => expect(screen.getByText('Pikachu (female)')).toBeInTheDocument())
@@ -1201,7 +1201,7 @@ test('changing the tier inside the plan asks again, marking the previous plan (3
   expect(screen.getAllByRole('img', { name: 'Locked until you plan your boxes' }).length).toBeGreaterThan(0)
   fireEvent.click(within(banner).getByRole('button', { name: /Plan for bigger goal/ }))
   const first = within(screen.getByRole('dialog', { name: 'Choose a bigger goal' })).getAllByRole('button')[0]
-  expect(first).toHaveTextContent('Living Form FullYour previous plan')
+  expect(first).toHaveTextContent('#5 Living Form FullYour previous plan')
   fireEvent.click(first)
   await waitFor(() => expect(slotOf('Charizard')).toEqual(['1', '3']))
   expect(storedLists()[0]).toMatchObject({ tier: 'living-form', layoutTier: 'living-form-full' })
@@ -1211,7 +1211,7 @@ test('the tier dropdown goes from the smallest to the biggest collection, with i
   renderWithData()
   await waitFor(() => expect(screen.getByText('Bulbasaur')).toBeInTheDocument())
   const labels = within(tierSelect()).getAllByRole('option').map((o) => o.textContent!)
-  expect(labels.map((l) => l.replace(/ \(.*/, ''))).toEqual(['Final Form', 'Final Form Full', 'Living Lite', 'Living Form', 'Living Form Full'])
+  expect(labels.map((l) => l.replace(/ \(.*/, ''))).toEqual(['#1 Final Form', '#2 Final Form Full', '#3 Living Lite', '#4 Living Form', '#5 Living Form Full'])
   const sizes = labels.map((l) => Number(l.match(/\((\d+) Pokémon\)$/)![1]))
   expect(sizes).toEqual([...sizes].sort((a, b) => a - b))
   expect(sizes.at(-1)).toBe(Object.keys(mockDataset.pokemon).length)
@@ -1275,14 +1275,14 @@ test('owned entries outside the tier are counted and come back when switching ba
 test('completing a tier inside a bigger plan offers to advance and keeps the plan (3.19b)', async () => {
   seedTieredList({ tier: 'final-form', layoutTier: 'living-form-full', ownedIds: ['charizard'] })
   renderWithData()
-  const done = await screen.findByText(/Final Form complete/)
+  const done = await screen.findByText(/#1 Final Form complete/)
   const status = done.closest('[role="status"]') as HTMLElement
   expect(within(status).getAllByRole('button').map((b) => b.textContent)).toEqual([
-    'Advance to Living Lite',
-    'Advance to Living Form',
-    'Advance to Living Form Full',
+    'Advance to #3 Living Lite',
+    'Advance to #4 Living Form',
+    'Advance to #5 Living Form Full',
   ])
-  fireEvent.click(within(status).getByRole('button', { name: 'Advance to Living Form' }))
+  fireEvent.click(within(status).getByRole('button', { name: 'Advance to #4 Living Form' }))
   await waitFor(() => expect(screen.getByText('Bulbasaur')).toBeInTheDocument())
   expect(screen.queryByRole('region', { name: 'Plan your boxes' })).not.toBeInTheDocument()
   expect(storedLists()[0]).toMatchObject({ tier: 'living-form', layoutTier: 'living-form-full' })
@@ -1571,7 +1571,7 @@ test('trophies count every list together, whichever list is active (3.30)', asyn
   renderWithData()
   const panel = await screen.findByRole('region', { name: 'Trophies' })
   // 50% of the 3-entry Living Form Full needs 2: neither list has it alone, together they do.
-  await waitFor(() => expect(within(panel).getByRole('img', { name: 'Living Form Full 50% (earned)' })).toBeInTheDocument())
+  await waitFor(() => expect(within(panel).getByRole('img', { name: '#5 Living Form Full 50% (earned)' })).toBeInTheDocument())
   expect(within(panel).getByText('Counts every list (2).')).toBeInTheDocument()
 
   const state = stored()
@@ -1580,7 +1580,7 @@ test('trophies count every list together, whichever list is active (3.30)', asyn
   cleanup()
   renderWithData()
   const again = await screen.findByRole('region', { name: 'Trophies' })
-  await waitFor(() => expect(within(again).getByRole('img', { name: 'Living Form Full 50% (earned)' })).toBeInTheDocument())
+  await waitFor(() => expect(within(again).getByRole('img', { name: '#5 Living Form Full 50% (earned)' })).toBeInTheDocument())
 })
 
 test('with the Show sprites preference off no image is rendered or requested (3.84)', async () => {

@@ -2,7 +2,7 @@ import { BOX_SIZE, type TierId } from '@living-dex/business-logic'
 import { useState } from 'react'
 import { useDataset } from '../hooks/useDataset'
 import { useLists } from '../hooks/useLists'
-import { TIER_BADGE, TIER_ICON, TIER_LABELS, TIER_SUMMARY, TROPHY_TIER_ORDER, useTierSets } from '../lib/tiers'
+import { TIER_BADGE, TIER_ICON, TIER_LABELS, TIER_NAMES, TIER_SUMMARY, TROPHY_TIER_ORDER, useTierSets } from '../lib/tiers'
 import GuideLink from './GuideLink'
 
 // 3.19b: choosing what to collect IS creating the list. Vertical tiles, smallest goal first; the box plan is
@@ -17,7 +17,7 @@ function TierPicker({ onCreated }: { onCreated?: () => void }) {
   function pick(tier: TierId) {
     if (creating) return // a double tap must never create two lists
     setCreating(true)
-    createNewList(lists.length === 0 ? 'My Living Dex' : TIER_LABELS[tier], { tier })
+    createNewList(lists.length === 0 ? 'My Living Dex' : TIER_NAMES[tier], { tier })
     onCreated?.()
   }
 
@@ -41,7 +41,7 @@ function TierPicker({ onCreated }: { onCreated?: () => void }) {
             disabled={!sets || creating}
             onClick={() => pick(id)}
             aria-label={TIER_LABELS[id]}
-            className="flex w-full cursor-pointer items-center gap-3 rounded-2xl border border-border bg-surface p-4 text-left shadow-sm transition hover:border-brand hover:bg-brand/5 active:translate-y-px disabled:cursor-wait disabled:opacity-60"
+            className="flex w-full cursor-pointer items-center gap-3 rounded-2xl border border-border bg-surface p-3 text-left sm:p-4 shadow-sm transition hover:border-brand hover:bg-brand/5 active:translate-y-px disabled:cursor-wait disabled:opacity-60"
           >
             <span aria-hidden="true" className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-xl ${TIER_ICON[id].tint}`}>
               {TIER_ICON[id].glyph}
@@ -55,7 +55,9 @@ function TierPicker({ onCreated }: { onCreated?: () => void }) {
             </span>
             <span className="shrink-0 text-right text-xs text-muted">
               <span className="block text-lg font-semibold text-foreground">{size ?? '…'}</span>
-              <span className="block">Pokémon to collect</span>
+              <span className="block">
+                Pokémon<span className="max-sm:hidden"> to collect</span>
+              </span>
               {boxes !== null && <span className="block">{`${boxes} ${boxes === 1 ? 'box' : 'boxes'}`}</span>}
             </span>
           </button>

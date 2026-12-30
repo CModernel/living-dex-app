@@ -21,8 +21,8 @@ function PlanSelect({
   const options = planOptions(sets, tier)
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <label className="flex items-center gap-2 text-sm">
+    <div className="flex min-w-0 flex-wrap items-center gap-2">
+      <label className="flex min-w-0 items-center gap-2 text-sm">
         Plan
         <select
           aria-label="Plan"

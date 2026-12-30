@@ -12,7 +12,7 @@ function TierRow({ name, trophies }: { name: string; trophies: Trophy[] }) {
   const percent = total > 0 ? Math.floor((owned * 100) / total) : 0
   return (
     <section aria-label={name} className="flex items-center gap-3 border-b border-border py-2.5 last:border-b-0">
-      <h3 className="w-28 shrink-0 text-sm font-medium">{name}</h3>
+      <h3 className="w-24 shrink-0 text-sm sm:w-40 font-medium">{name}</h3>
       <ul className="flex shrink-0 gap-1">
         {trophies.map((t) => (
           <li key={t.id} data-earned={t.earned}>

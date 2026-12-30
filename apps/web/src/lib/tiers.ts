@@ -10,16 +10,23 @@ import {
 } from '@living-dex/business-logic'
 import { useMemo } from 'react'
 
-// Trophy rank order: smallest / easiest tier first. Also the order the tier guide lists them in.
+// Smallest / easiest tier first: the order of every menu, of the trophy medals and of the numbers in TIER_LABELS.
 export const TROPHY_TIER_ORDER: TierId[] = ['final-form', 'final-form-full', 'living-lite', 'living-form', 'living-form-full']
 
-export const TIER_LABELS: Record<TierId, string> = {
+// The plain names. Only for text the user keeps, like the suggested name of a list, which a number would make wrong
+// once its tier changes. On screen a tier is always its TIER_LABELS.
+export const TIER_NAMES: Record<TierId, string> = {
   'living-form-full': 'Living Form Full',
   'living-form': 'Living Form',
   'living-lite': 'Living Lite',
   'final-form-full': 'Final Form Full',
   'final-form': 'Final Form',
 }
+
+// 3.112: "#1 Final Form" … "#5 Living Form Full", numbered by size, so it is clear which one is meant wherever it shows.
+export const TIER_LABELS = Object.fromEntries(
+  TROPHY_TIER_ORDER.map((id, i) => [id, `#${i + 1} ${TIER_NAMES[id]}`]),
+) as Record<TierId, string>
 
 // One line per goal for people who don't know the community tier names (3.19), worded alike so they compare at a
 // glance (3.111). Counts are always computed from the dataset, never written here.

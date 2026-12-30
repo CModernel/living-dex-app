@@ -47,7 +47,7 @@ export async function startList(page: Page) {
   const dialog = page.getByRole('dialog', { name: 'Create your first list' })
   await expect(page.getByRole('button', { name: 'Create your first list' })).toBeVisible()
   if (!(await dialog.isVisible())) await page.getByRole('button', { name: 'Create your first list' }).click()
-  await dialog.getByRole('button', { name: 'Living Form', exact: true }).click()
+  await dialog.getByRole('button', { name: '#4 Living Form', exact: true }).click()
   await expect(page.getByText('Mon 1', { exact: true })).toBeVisible()
 }
 

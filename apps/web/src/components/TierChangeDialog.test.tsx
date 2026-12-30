@@ -18,17 +18,17 @@ function setup() {
 test('names both tiers and counts the Pokémon outside the plan', () => {
   setup()
   const dialog = screen.getByRole('dialog', { name: 'Change tier' })
-  expect(screen.getByRole('heading', { name: 'Switch to Living Form?' })).toBeInTheDocument()
-  expect(dialog).toHaveTextContent('planned for Final Form')
-  expect(dialog).toHaveTextContent('Living Form adds 3 Pokémon outside that plan')
+  expect(screen.getByRole('heading', { name: 'Switch to #4 Living Form?' })).toBeInTheDocument()
+  expect(dialog).toHaveTextContent('planned for #1 Final Form')
+  expect(dialog).toHaveTextContent('#4 Living Form adds 3 Pokémon outside that plan')
 })
 
 test('explains both options in short bullets', () => {
   setup()
   const items = screen.getAllByRole('listitem')
   expect(items).toHaveLength(2)
-  expect(items[0]).toHaveTextContent('Copy to a new list: keeps this one and plans the copy for Living Form.')
-  expect(items[1]).toHaveTextContent('Switch anyway: shows Living Form here.')
+  expect(items[0]).toHaveTextContent('Copy to a new list: keeps this one and plans the copy for #4 Living Form.')
+  expect(items[1]).toHaveTextContent('Switch anyway: shows #4 Living Form here.')
 })
 
 test('each button calls its own handler', () => {

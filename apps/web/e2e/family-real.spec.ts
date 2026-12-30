@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import { DEFAULT_USER_STATE, familyCoverage, familyIndex, type ListSettings, type PokemonDataset, type TierId } from '@living-dex/business-logic'
 import { TIERS } from '@cmodernel/living-dex-tiers'
 import { readFileSync } from 'node:fs'
+import { openSidebar } from './fixture'
 
 // Big pages: loading them takes its time on a busy machine.
 test.describe.configure({ timeout: 60_000 })
@@ -240,11 +241,11 @@ test('Lists page: each goal opens examples that match its ✓, with real data an
   if (info.project.use.hasTouch) await page.setViewportSize({ width: 320, height: 700 })
   await open(page, { tier: 'living-lite', ownedIds: ['bulbasaur', 'venusaur-f'] })
   await page.goto('./lists')
-  await expect(page.getByRole('listitem').filter({ hasText: 'Real' })).toContainText(/Living Lite1 \/ \d+/) // the ♀ isn't asked for
+  await expect(page.getByRole('listitem').filter({ hasText: 'Real' })).toContainText(/#3 Living Lite1 \/ \d+/) // the ♀ isn't asked for
   const table = page.getByRole('table', { name: 'Compare goals' })
   for (const [tier, name] of [
-    ['living-lite', 'Living Lite'], ['final-form', 'Final Form'], ['final-form-full', 'Final Form Full'],
-    ['living-form', 'Living Form'], ['living-form-full', 'Living Form Full'],
+    ['living-lite', '#3 Living Lite'], ['final-form', '#1 Final Form'], ['final-form-full', '#2 Final Form Full'],
+    ['living-form', '#4 Living Form'], ['living-form-full', '#5 Living Form Full'],
   ] as const) {
     const goal = table.getByRole('button', { name, exact: true })
     if (tier !== 'living-lite') await press(goal) // the active list's goal is open already
@@ -258,4 +259,46 @@ test('Lists page: each goal opens examples that match its ✓, with real data an
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), name).toBeLessThanOrEqual(0)
   }
+})
+
+test('every tier name on screen has its number, and the numbers follow the size (3.112)', async ({ page }, info) => {
+  const order: TierId[] = ['final-form', 'final-form-full', 'living-lite', 'living-form', 'living-form-full']
+  const sizes = order.map((tier) => all.filter(TIERS[tier].predicate).length)
+  expect(sizes).toEqual([...sizes].sort((a, b) => a - b))
+
+  // Checks all the text a person can read or hear: also closed menus, labels and tooltips.
+  const check = async (where: string, ...expected: string[]) => {
+    const texts = await page.evaluate(() => [
+      ...[...document.querySelectorAll('body *')].flatMap((el) => [...el.childNodes].filter((n) => n.nodeType === 3).map(() => el.textContent!)),
+      ...[...document.querySelectorAll('[aria-label], [title]')].flatMap((el) => [el.getAttribute('aria-label') ?? '', el.getAttribute('title') ?? '']),
+    ])
+    expect(texts.filter((t) => t.length < 400 && /(?<!#[1-5] )(Final Form|Living Lite|Living Form)/.test(t)), where).toEqual([])
+    for (const name of expected) expect(texts.some((t) => t.includes(name)), `${where}: ${name}`).toBe(true)
+    await page.screenshot({ path: `e2e/results/numbers-${where}-${info.project.name}.png` })
+  }
+  const everyName = ['#1 Final Form', '#2 Final Form Full', '#3 Living Lite', '#4 Living Form', '#5 Living Form Full']
+
+  await open(page, { layoutTier: 'living-form', ownedIds: all.filter(TIERS['final-form'].predicate).map((e) => e.slug) })
+  await expect(page.getByText('#1 Final Form complete!')).toBeVisible()
+  await check('home', ...everyName, 'Advance to #4 Living Form')
+  await openSidebar(page)
+  await page.getByRole('region', { name: 'Trophies' }).getByRole('button', { name: 'View all' }).click()
+  await expect(page.getByRole('dialog', { name: 'Trophy case' })).toBeVisible()
+  await check('trophies', ...everyName, '#1 Final Form 100% (earned)')
+  await page.keyboard.press('Escape')
+  await page.getByRole('combobox', { name: 'Tier' }).selectOption('living-form-full')
+  await expect(page.getByRole('dialog', { name: 'Change tier' })).toBeVisible()
+  await check('change-tier', 'Switch to #5 Living Form Full?')
+
+  await page.goto('./dashboard')
+  await expect(page.getByText(/#1 Final Form · 604/)).toBeVisible()
+  await check('dashboard')
+  await page.goto('./lists')
+  await expect(page.getByRole('listitem').filter({ hasText: 'Real' })).toContainText('#1 Final Form')
+  await check('lists', ...everyName)
+  await page.getByRole('button', { name: 'Create new list' }).click()
+  await check('new-list', ...everyName)
+  // The list a goal creates gets its plain name: the number would be wrong after a change of tier.
+  await page.getByRole('dialog').getByRole('button', { name: '#3 Living Lite', exact: true }).click()
+  await expect(page.getByRole('listitem').filter({ hasText: /^Living Lite/ })).toContainText('#3 Living Lite')
 })

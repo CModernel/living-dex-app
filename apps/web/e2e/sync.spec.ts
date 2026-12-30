@@ -52,7 +52,7 @@ test('a list, a mark and an un-mark travel between two signed-in devices', async
 
   // The phone starts with no list (dashboard); the laptop's list arrives with its mark.
   const phone = await device(await browser.newContext(), rows)
-  await expect(phone.getByText('Living Form · 1 / 40')).toBeVisible()
+  await expect(phone.getByText('#4 Living Form · 1 / 40')).toBeVisible()
   await phone.getByRole('button', { name: 'Open My Living Dex' }).click()
   await expect(owned(phone)).toBeChecked()
 
