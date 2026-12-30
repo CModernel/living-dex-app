@@ -91,7 +91,8 @@ function PlanBanner({
                   }`}
                 >
                   <span className="font-medium">
-                    {option.keep ? `Keep ${TIER_LABELS[option.tier]}` : TIER_LABELS[option.tier]}
+                    {TIER_LABELS[option.tier]}
+                    {option.keep && <span className="block text-xs font-normal text-muted">Your previous plan</span>}
                     {option.tier === 'living-form-full' && <span className="block text-xs font-normal text-muted">Recommended</span>}
                   </span>
                   <span className="text-xs whitespace-nowrap text-muted">{option.total} Pokémon</span>

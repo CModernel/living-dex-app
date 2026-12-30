@@ -407,7 +407,7 @@ function HomePage() {
   const hydrated = useIsHydrated()
   const { updateList, cloneList } = useLists()
   const [pendingTier, setPendingTier] = useState<TierId | null>(null)
-  // The plan the list had before its tier last changed (3.19b): offered first as "Keep …" in the plan popover.
+  // The plan the list had before its tier last changed (3.19b): marked "Your previous plan" in the plan popover.
   const [previousPlan, setPreviousPlan] = useState<{ listId: string; tier: TierId } | null>(null)
   // Pointer-based column drag (not native HTML5 DnD — draggable/dragstart/drop on table cells is
   // a well-documented cross-browser reliability sink hole). `columnId`/`label` identify the

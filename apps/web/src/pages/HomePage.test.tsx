@@ -1191,7 +1191,7 @@ test('Box/Slot no longer move when a filter hides rows (3.19)', async () => {
   expect(slotOf('Charizard')).toEqual(['1', '2'])
 })
 
-test('changing the tier inside the plan asks again, offering to keep the old plan first (3.19b)', async () => {
+test('changing the tier inside the plan asks again, marking the previous plan (3.19b)', async () => {
   seedTieredList({ tier: 'final-form', layoutTier: 'living-form-full' })
   renderWithData()
   await waitFor(() => expect(slotOf('Charizard')).toEqual(['1', '3']))
@@ -1201,7 +1201,7 @@ test('changing the tier inside the plan asks again, offering to keep the old pla
   expect(screen.getAllByRole('img', { name: 'Locked until you plan your boxes' }).length).toBeGreaterThan(0)
   fireEvent.click(within(banner).getByRole('button', { name: /Plan for bigger goal/ }))
   const first = within(screen.getByRole('dialog', { name: 'Choose a bigger goal' })).getAllByRole('button')[0]
-  expect(first).toHaveTextContent('Keep Living Form Full')
+  expect(first).toHaveTextContent('Living Form FullYour previous plan')
   fireEvent.click(first)
   await waitFor(() => expect(slotOf('Charizard')).toEqual(['1', '3']))
   expect(storedLists()[0]).toMatchObject({ tier: 'living-form', layoutTier: 'living-form-full' })

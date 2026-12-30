@@ -37,13 +37,13 @@ test('the button opens the goals (only bigger tiers containing the tier) and cho
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 })
 
-test('the previous plan says "Keep", in its place (3.107)', () => {
+test('the plan the list had before is marked "Your previous plan", in its place (3.107)', () => {
   render(<PlanBanner sets={sets} tier="living-lite" previousPlan="living-form-full" onPlan={() => {}} />)
   fireEvent.click(screen.getByRole('button', { name: /Plan for bigger goal/ }))
   const popover = screen.getByRole('dialog', { name: 'Choose a bigger goal' })
   expect(within(popover).getAllByRole('button').map((b) => b.textContent)).toEqual([
     'Living Form3 Pokémon',
-    'Keep Living Form FullRecommended4 Pokémon',
+    'Living Form FullYour previous planRecommended4 Pokémon',
   ])
 })
 

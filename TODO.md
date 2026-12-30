@@ -1002,7 +1002,7 @@ even if the `3.X` task order below does.
       with the page (fixed, they opened away from it once the page was scrolled). Tests: ToolbarMenu, HomePage, e2e `ui`.
 - [x] **3.107 Plan menu in order, with totals** ✅ **Done 2026-12-30.** The bigger goals go from smallest to biggest, like the
       Tier dropdown (also in Edit list and the "Advance to" buttons), and show the tier's total, "Living Form (1284 Pokémon)",
-      not "+680 slots". The previous plan no longer jumps to the top; only the banner still marks it "Keep".
+      not "+680 slots". The previous plan no longer jumps to the top; the banner marks it "Your previous plan" (it said "Keep …").
       Tests: layout, PlanSelect, PlanBanner, HomePage, e2e `new-user`.
 - [ ] **3.77 Hosted deploy pipeline** (2026-11-15). Second workflow/host integration for the hosted edition (Cloudflare Pages or Netlify), `VITE_BASE` for the root path, SPA fallback, env + redirect URLs documented. Needs the user's host account; re-check the host's current terms. Sonnet high.
       Tests: `edition.test.ts` for `VITE_BASE`, bundle grep (community build has no Supabase URL / donate URL, hosted has
