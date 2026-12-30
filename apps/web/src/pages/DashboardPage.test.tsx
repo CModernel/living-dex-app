@@ -59,13 +59,13 @@ const renderDashboard = () =>
 test('with no list it offers to create the first one (3.64)', async () => {
   renderDashboard()
   expect(await screen.findByRole('button', { name: 'Create your first list' })).toBeInTheDocument()
-  expect(screen.queryByRole('heading', { name: 'Dashboard' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('region', { name: 'Your lists' })).not.toBeInTheDocument()
 })
 
 test('shows totals, the list card, the origin donut and the type/generation/form bars (3.64)', async () => {
   seedState([testList('one', 'My Living Dex', { ownedIds: ['bulbasaur', 'charizard'], ownedGames: { bulbasaur: ['red'] } })])
   renderDashboard()
-  expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeInTheDocument()
+  expect(await screen.findByRole('region', { name: 'Your lists' })).toBeInTheDocument()
   await waitFor(() => expect(screen.getAllByText('2 / 2').length).toBeGreaterThan(0)) // owned across all lists
   expect(screen.getByRole('button', { name: 'Open My Living Dex' })).toBeInTheDocument()
 

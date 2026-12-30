@@ -40,7 +40,7 @@ function Stat({ label, value }: { label: string; value: string }) {
   )
 }
 
-// 3.64: the user's overview across ALL lists: totals, one card per list, where the Pokémon came from and how the
+// 3.64: the Overview tab of the Dashboard (3.115), across ALL lists: totals, one card per list, where the Pokémon came from and how the
 // collection spreads over types, generations and forms. With no list yet it is where a new user lands.
 function DashboardPage() {
   const navigate = useNavigate()
@@ -88,8 +88,8 @@ function DashboardPage() {
 
   if (lists.length === 0) {
     return (
-      <div className="mt-10 flex w-full max-w-md flex-col items-center gap-4 rounded-lg border border-dashed border-border p-8 text-center">
-        <h1 className="text-2xl font-semibold tracking-tight">Welcome to Living Dex</h1>
+      <div className="mx-auto mt-5 flex w-full max-w-md flex-col items-center gap-4 rounded-lg border border-dashed border-border p-8 text-center">
+        <h2 className="text-2xl font-semibold tracking-tight">Welcome to Living Dex</h2>
         <p className="text-sm text-muted">Create your first list to start tracking your collection.</p>
         <button type="button" onClick={() => setCreating(true)} className="btn btn-primary">
           Create your first list
@@ -105,7 +105,6 @@ function DashboardPage() {
 
   return (
     <div className="flex w-full flex-col gap-4">
-      <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
       {loading && <p className="text-muted">Loading Pokémon data…</p>}
       {error && <p className="text-muted">Failed to load dataset: {error.message}</p>}
       {stats && (

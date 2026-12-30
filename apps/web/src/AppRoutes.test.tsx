@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import AppRoutes from './AppRoutes'
@@ -35,23 +35,41 @@ test('renders HomePage at /', () => {
   expect(screen.getByText(/loading pokémon data/i)).toBeInTheDocument()
 })
 
-test('renders ListsPage at /lists', () => {
-  renderAt('/lists')
-  expect(screen.getByRole('heading', { name: 'Lists' })).toBeInTheDocument()
+const tab = (name: string) => within(screen.getByRole('navigation', { name: 'Dashboard tabs' })).getByRole('link', { name })
+
+test('Dashboard and Lists are two tabs of one page, with one link in the menu (3.115)', async () => {
+  renderAt('/dashboard')
+  expect(await screen.findByRole('button', { name: 'Create your first list' })).toBeInTheDocument()
+  expect(tab('Overview')).toHaveAttribute('aria-current', 'page')
+  expect(tab('Lists')).not.toHaveAttribute('aria-current')
+  expect(screen.getAllByRole('link', { name: 'Lists' })).toHaveLength(1) // only the tab
+
+  fireEvent.click(tab('Lists'))
+  expect(screen.getByRole('region', { name: 'Goals' })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Create your first list' })).not.toBeInTheDocument()
+  expect(tab('Lists')).toHaveAttribute('aria-current', 'page')
+  expect(tab('Overview')).not.toHaveAttribute('aria-current')
+  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Dashboard')
+
+  fireEvent.click(tab('Overview'))
+  expect(screen.getByRole('button', { name: 'Create your first list' })).toBeInTheDocument()
 })
 
-test('the old /tiers address leads to the goals on the Lists page (3.111)', () => {
+test('/lists opens the Lists tab, with Dashboard lit in the menu (3.115)', () => {
+  renderAt('/lists')
+  expect(tab('Lists')).toHaveAttribute('aria-current', 'page')
+  expect(screen.getByRole('region', { name: 'Your lists' })).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Dashboard' })).toHaveClass('font-semibold')
+  expect(screen.getByRole('link', { name: 'Home' })).not.toHaveClass('font-semibold')
+})
+
+test('the old /tiers address leads to the goals on the Lists tab (3.111)', () => {
   renderAt('/tiers')
-  expect(screen.getByRole('heading', { name: 'Lists' })).toBeInTheDocument()
+  expect(tab('Lists')).toHaveAttribute('aria-current', 'page')
   expect(screen.getByRole('region', { name: 'Goals' })).toBeInTheDocument()
 })
 
 test('renders SettingsPage at /settings', () => {
   renderAt('/settings')
   expect(screen.getByRole('heading', { name: /settings/i })).toBeInTheDocument()
-})
-
-test('renders the dashboard at /dashboard and sends a user with no lists there from / (3.64)', async () => {
-  renderAt('/dashboard')
-  expect(await screen.findByRole('button', { name: 'Create your first list' })).toBeInTheDocument()
 })

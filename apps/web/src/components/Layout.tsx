@@ -1,4 +1,4 @@
-import { Link, NavLink, Outlet } from 'react-router'
+import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { useDarkMode } from '../hooks/useDarkMode'
 import { DISCLAIMER } from '../lib/disclaimer'
 import AccountButton from './AccountButton'
@@ -12,6 +12,7 @@ function navLinkClassName({ isActive }: { isActive: boolean }) {
 
 function Layout() {
   const { isDark, toggle } = useDarkMode()
+  const onListsTab = useLocation().pathname.startsWith('/lists')
 
   return (
     <div className="flex min-h-[calc(100svh-var(--safe-top)-var(--safe-bottom))] flex-col text-foreground">
@@ -25,11 +26,9 @@ function Layout() {
             <NavLink to="/" end className={navLinkClassName}>
               Home
             </NavLink>
-            <NavLink to="/dashboard" className={navLinkClassName}>
+            {/* 3.115: Lists is a tab of the Dashboard, so the link is lit there too. */}
+            <NavLink to="/dashboard" className={({ isActive }) => navLinkClassName({ isActive: isActive || onListsTab })}>
               Dashboard
-            </NavLink>
-            <NavLink to="/lists" className={navLinkClassName}>
-              Lists
             </NavLink>
             <NavLink to="/settings" className={navLinkClassName}>
               Settings

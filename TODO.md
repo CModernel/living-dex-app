@@ -1034,6 +1034,9 @@ even if the `3.X` task order below does.
       looked like choosing another goal. Now the goals only inform: the big card is always the goal of the picked list, the
       other four are fixed and not buttons, and without a list the five are alike. Tests: GoalCards, ListsPage, e2e
       `new-user` and `family-real`.
+- [x] **3.115 Dashboard and Lists on one page** ✅ **Done 2026-12-30.** The menu has one "Dashboard" link; the page has two
+      tabs, Overview (`/dashboard`) and Lists (`/lists`). Each keeps its address, so old links, reload and Back work.
+      `DashboardLayout.tsx` holds the title and the tabs. Tests: AppRoutes, Layout, DashboardPage, e2e `dashboard`.
 - [ ] **3.77 Hosted deploy pipeline** (2026-11-15). Second workflow/host integration for the hosted edition (Cloudflare Pages or Netlify), `VITE_BASE` for the root path, SPA fallback, env + redirect URLs documented. Needs the user's host account; re-check the host's current terms. Sonnet high.
       Tests: `edition.test.ts` for `VITE_BASE`, bundle grep (community build has no Supabase URL / donate URL, hosted has
       both), e2e smoke on the hosted preview build (served from `/`, deep link to /settings works). Manual: open the

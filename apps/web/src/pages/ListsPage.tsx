@@ -11,7 +11,7 @@ import { capabilities } from '../lib/edition'
 import { useTierSets } from '../lib/tiers'
 import { useIsHydrated, useUserState } from '../state/UserStateContext'
 
-// 3.111, 3.113: your lists, each with its tier and its goal, and below the goals, the one of the active list in big.
+// 3.111, 3.113: the Lists tab of the Dashboard (3.115). Your lists, each with its tier and its goal, and below the goals, the one of the active list in big.
 // Links to them come as /lists#goals (they were a page of their own, /tiers).
 function ListsPage() {
   const { dataset, error } = useDataset()
@@ -34,7 +34,7 @@ function ListsPage() {
     <div className="flex w-full flex-col gap-6">
       <section aria-label="Your lists">
         <div className="mb-4 flex items-center justify-between gap-2">
-          <h1 className="text-2xl font-semibold tracking-tight">Lists</h1>
+          <h2 className="text-lg font-semibold tracking-tight">Your lists</h2>
           <button type="button" onClick={() => setCreateOpenAt(key)} aria-label="Create new list" className="btn btn-sm">
             + New list
           </button>
