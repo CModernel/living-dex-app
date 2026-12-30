@@ -1,10 +1,9 @@
-import { Route, Routes } from 'react-router'
+import { Navigate, Route, Routes } from 'react-router'
 import Layout from './components/Layout'
 import DashboardPage from './pages/DashboardPage'
 import HomePage from './pages/HomePage'
 import ListsPage from './pages/ListsPage'
 import SettingsPage from './pages/SettingsPage'
-import TiersPage from './pages/TiersPage'
 
 function AppRoutes() {
   return (
@@ -14,7 +13,8 @@ function AppRoutes() {
         <Route path="dashboard" element={<DashboardPage />} />
         <Route path="lists" element={<ListsPage />} />
         <Route path="settings" element={<SettingsPage />} />
-        <Route path="tiers" element={<TiersPage />} />
+        {/* 3.111: the tiers guide is part of the Lists page; old links keep working. */}
+        <Route path="tiers" element={<Navigate to="/lists#goals" replace />} />
       </Route>
     </Routes>
   )

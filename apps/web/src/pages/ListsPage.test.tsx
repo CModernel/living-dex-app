@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { clearDatasetCache, type PokemonDataset } from '@living-dex/business-logic'
 import { UserStateProvider } from '../state/UserStateContext'
@@ -34,10 +35,12 @@ afterEach(() => {
   window.localStorage.clear()
 })
 
-function renderListsPage() {
+function renderListsPage(at = '/lists') {
   return render(
     <UserStateProvider>
-      <ListsPage />
+      <MemoryRouter initialEntries={[at]}>
+        <ListsPage />
+      </MemoryRouter>
     </UserStateProvider>,
   )
 }
@@ -69,7 +72,8 @@ test('"+" opens the tier picker; tapping a tier creates the list, marks it activ
   renderListsPage()
 
   fireEvent.click(screen.getByRole('button', { name: /create new list/i }))
-  const tile = await screen.findByRole('button', { name: 'Final Form' })
+  // The goals table behind the dialog has a button with the same name.
+  const tile = await within(screen.getByRole('dialog')).findByRole('button', { name: 'Final Form' })
   await waitFor(() => expect(tile).toBeEnabled())
   fireEvent.click(tile)
 
@@ -197,4 +201,50 @@ test('the Plan choices in the edit dialog are the tier itself and bigger tiers t
   const select = screen.getByLabelText(/^plan/i)
   await waitFor(() => expect(select.querySelectorAll('option')).toHaveLength(1))
   expect(Array.from(select.querySelectorAll('option')).map((o) => o.textContent)).toEqual(['Living Lite'])
+})
+
+test('each list says its goal and how far it is, counting only what the goal asks for (3.111)', async () => {
+  // Bulbasaur is owned but Final Form doesn't ask for it.
+  seedState([testList('a', 'Finals', { tier: 'final-form', ownedIds: ['bulbasaur', 'venusaur'] }), testList('bb', 'All', { tier: 'living-lite' })])
+  renderListsPage()
+  const row = (await screen.findByText('Finals')).closest('li')!
+  await waitFor(() => expect(row).toHaveTextContent('Final Form1 / 1'))
+  expect(screen.getByRole('progressbar', { name: 'Finals progress' })).toHaveAttribute('aria-valuenow', '100')
+  expect(screen.getByText('All').closest('li')).toHaveTextContent('Living Lite0 / 2')
+  expect(screen.getByRole('progressbar', { name: 'All progress' })).toHaveAttribute('aria-valuenow', '0')
+})
+
+test("the goal of the active list starts open, and follows it when another list is picked (3.111)", async () => {
+  seedState([testList('a', 'Finals', { tier: 'final-form' }), testList('bb', 'All', { tier: 'living-lite' })])
+  renderListsPage()
+  const goal = (name: string) => screen.getByRole('button', { name })
+  await waitFor(() => expect(goal('Final Form')).toHaveAttribute('aria-expanded', 'true'))
+  expect(goal('Living Lite')).toHaveAttribute('aria-expanded', 'false')
+  fireEvent.click(await screen.findByText('All'))
+  expect(goal('Living Lite')).toHaveAttribute('aria-expanded', 'true')
+  expect(goal('Final Form')).toHaveAttribute('aria-expanded', 'false')
+})
+
+test("a link to #goals scrolls there, and the dialog's own link closes it (3.111)", async () => {
+  const scrolled = vi.fn()
+  Element.prototype.scrollIntoView = scrolled
+  try {
+    seedLists('Dex')
+    renderListsPage()
+    await screen.findByText('Dex')
+    expect(scrolled).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: /create new list/i }))
+    fireEvent.click(screen.getByRole('link', { name: "What's the difference?" }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(scrolled).toHaveBeenCalledTimes(1)
+    expect(scrolled.mock.contexts[0]).toBe(document.getElementById('goals'))
+  } finally {
+    delete (Element.prototype as Partial<Element>).scrollIntoView
+  }
+})
+
+test('says so when the data cannot be loaded (3.111)', async () => {
+  global.fetch = vi.fn(async () => ({ ok: false, status: 500 }) as Response)
+  renderListsPage()
+  expect(await screen.findByText(/failed to load dataset/i)).toBeInTheDocument()
 })

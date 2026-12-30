@@ -1,5 +1,13 @@
 import { TIERS } from '@cmodernel/living-dex-tiers'
-import { TIER_IDS, tierSlugSets, type PokemonDataset, type TierId, type TierSlugSets } from '@living-dex/business-logic'
+import {
+  resolveListTiers,
+  TIER_IDS,
+  tierSlugSets,
+  type PokemonDataset,
+  type PokemonList,
+  type TierId,
+  type TierSlugSets,
+} from '@living-dex/business-logic'
 import { useMemo } from 'react'
 
 // Trophy rank order: smallest / easiest tier first. Also the order the tier guide lists them in.
@@ -13,35 +21,53 @@ export const TIER_LABELS: Record<TierId, string> = {
   'final-form': 'Final Form',
 }
 
-// Plain-language guide for people who don't know the community tier names (3.19). Wording mirrors the
-// predicates in @cmodernel/living-dex-tiers; counts are always computed from the dataset, never written here.
-export const TIER_INFO: Record<TierId, { summary: string; includes: string; skips: string }> = {
-  'final-form': {
-    summary: 'Only fully evolved Pokémon, one of each.',
-    includes: 'Final evolutions and Pokémon that never evolve, plus regional forms.',
-    skips: 'Earlier evolutions, cosmetic forms and gender differences.',
-  },
-  'final-form-full': {
-    summary: 'Fully evolved Pokémon with their forms.',
-    includes: 'Final evolutions with their alternate forms (patterns, flavours…).',
-    skips: 'Earlier evolutions and gender differences.',
-  },
-  'living-lite': {
-    summary: 'Every species once, a classic "Living Dex".',
-    includes: 'Every evolution stage, plus regional forms.',
-    skips: 'Cosmetic alternate forms and gender differences.',
-  },
-  'living-form': {
-    summary: 'Every species and every form.',
-    includes: 'Every evolution stage and every alternate form.',
-    skips: 'Only gender differences.',
-  },
-  'living-form-full': {
-    summary: 'Absolutely everything.',
-    includes: 'Every species, every form and every gender difference.',
-    skips: 'Nothing.',
-  },
+// One line per goal for people who don't know the community tier names (3.19), worded alike so they compare at a
+// glance (3.111). Counts are always computed from the dataset, never written here.
+export const TIER_SUMMARY: Record<TierId, string> = {
+  'final-form': 'Final evolutions, one of each.',
+  'final-form-full': 'Final evolutions, with their forms.',
+  'living-lite': 'Every evolution, one of each.',
+  'living-form': 'Every evolution, with their forms.',
+  'living-form-full': 'Every evolution and form, male and female.',
 }
+
+// 3.111: what a goal asks for on top of the final evolutions and regional forms, which are in all of them. Mirrors the
+// predicates in @cmodernel/living-dex-tiers (checked against them in GoalTable.test.tsx).
+export type TierExtra = 'earlier' | 'forms' | 'gender'
+export const TIER_EXTRAS: Record<TierId, readonly TierExtra[]> = {
+  'final-form': [],
+  'final-form-full': ['forms'],
+  'living-lite': ['earlier'],
+  'living-form': ['earlier', 'forms'],
+  'living-form-full': ['earlier', 'forms', 'gender'],
+}
+
+// The same few Pokémon for every goal, so what changes from one to the next is what it asks for. Only their names are
+// written here: whether a goal asks for each one comes from the real tier sets.
+export const TIER_EXAMPLES: { title: string; pokemon: { slug: string; name: string }[] }[] = [
+  {
+    title: 'Evolutions',
+    pokemon: [
+      { slug: 'charmander', name: 'Charmander' },
+      { slug: 'charmeleon', name: 'Charmeleon' },
+      { slug: 'charizard', name: 'Charizard' },
+    ],
+  },
+  {
+    title: 'Forms',
+    pokemon: [
+      { slug: 'gastrodon-west', name: 'Gastrodon (West)' },
+      { slug: 'gastrodon-east', name: 'Gastrodon (East)' },
+    ],
+  },
+  {
+    title: 'Male & female',
+    pokemon: [
+      { slug: 'pyroar-male', name: 'Pyroar ♂' },
+      { slug: 'pyroar-female', name: 'Pyroar ♀' },
+    ],
+  },
+]
 
 // 3.19b tier picker: neutral tiles, a lightly tinted icon each, badges on three tiers only (user's choice).
 export const TIER_ICON: Record<TierId, { glyph: string; tint: string }> = {
@@ -68,4 +94,13 @@ const TIER_PREDICATES = Object.fromEntries(TIER_IDS.map((id) => [id, TIERS[id].p
 
 export function useTierSets(dataset: PokemonDataset | null): TierSlugSets | null {
   return useMemo(() => (dataset ? tierSlugSets(Object.values(dataset.pokemon), TIER_PREDICATES) : null), [dataset])
+}
+
+/** How far a list is towards its goal: only what the goal asks for counts. Zeros until the dataset loads. */
+export function listProgress(list: PokemonList, sets: TierSlugSets | null) {
+  const { tier } = resolveListTiers(list)
+  const inTier = sets?.[tier]
+  const total = inTier?.size ?? 0
+  const owned = inTier ? list.ownedIds.filter((slug) => inTier.has(slug)).length : 0
+  return { tier, owned, total, percent: total > 0 ? Math.round((owned / total) * 100) : 0 }
 }

@@ -1014,6 +1014,11 @@ even if the `3.X` task order below does.
       e2e `pwa` (slow data, dialog stays open, offline after one visit).
 - [x] **3.110 Short hints on the two list options** ✅ **Done 2026-12-30.** "Show future slots" and "Count evolution family"
       have a "?" with one short line (hover, tap or keyboard): `OptionCheckbox`. Tests: OptionCheckbox, e2e `family-real`.
+- [x] **3.111 Lists page with the goals compared** ✅ **Done 2026-12-30.** The tiers guide could only be reached from inside
+      other screens. Now `/lists` shows each list with its goal and progress, and below a table of the goals: a ✓ for what
+      each one adds (`GoalTable`); a tap opens its description and the same example Pokémon, the ones not needed greyed
+      out. `/tiers` and every link to it lead there; the circles diagram is gone. The goal descriptions are worded alike,
+      also in the tier picker. Tests: GoalTable, ListsPage, AppRoutes, e2e `new-user` and `family-real`.
 - [ ] **3.77 Hosted deploy pipeline** (2026-11-15). Second workflow/host integration for the hosted edition (Cloudflare Pages or Netlify), `VITE_BASE` for the root path, SPA fallback, env + redirect URLs documented. Needs the user's host account; re-check the host's current terms. Sonnet high.
       Tests: `edition.test.ts` for `VITE_BASE`, bundle grep (community build has no Supabase URL / donate URL, hosted has
       both), e2e smoke on the hosted preview build (served from `/`, deep link to /settings works). Manual: open the

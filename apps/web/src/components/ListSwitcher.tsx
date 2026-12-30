@@ -1,15 +1,14 @@
-import { resolveListTiers, validTargets, type TierId } from '@living-dex/business-logic'
+import { resolveListTiers, validTargets, type PokemonList, type TierId, type TierSlugSets } from '@living-dex/business-logic'
 import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from 'react'
 import { useDataset } from '../hooks/useDataset'
 import { useLists } from '../hooks/useLists'
-import { TIER_LABELS, useTierSets } from '../lib/tiers'
+import { listProgress, TIER_LABELS, useTierSets } from '../lib/tiers'
 import ConfirmDialog from './ConfirmDialog'
 import Dialog from './Dialog'
-import TierPicker from './TierPicker'
 
 // Shared by ListsPage (full-page management) and HomePage's left sidebar (3.6 follow-up:
 // switching should refresh the table right there, not require a trip to /lists) — both
-// contexts want the exact same list-of-lists + create behavior, just wrapped differently,
+// contexts want the exact same list-of-lists behavior, just wrapped differently,
 // so this owns the shared behavior and neither page duplicates it. Deliberately has no
 // outer border of its own — each consumer wraps it in its own panel styling, so this never
 // ends up nested inside a second, redundant border.
@@ -82,12 +81,27 @@ function RowMenu({
   )
 }
 
-// `showCreate={false}`: the host (ListsSidebar, 3.61) renders its own aligned "+" and create dialog.
-function ListSwitcher({ compact = false, showCreate = true }: { compact?: boolean; showCreate?: boolean }) {
+function GoalProgress({ list, sets }: { list: PokemonList; sets: TierSlugSets | null }) {
+  const { tier, owned, total, percent } = listProgress(list, sets)
+  return (
+    <>
+      <span className="flex justify-between gap-2 text-xs text-muted">
+        <span>{TIER_LABELS[tier]}</span>
+        <span className="tabular-nums">{sets ? `${owned} / ${total}` : '…'}</span>
+      </span>
+      <span role="progressbar" aria-label={`${list.name} progress`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} className="mt-1 block h-1.5 overflow-hidden rounded-full bg-border">
+        <span className="block h-full bg-brand" style={{ width: `${percent}%` }} />
+      </span>
+    </>
+  )
+}
+
+// The host (ListsSidebar, ListsPage) renders its own "+" and create dialog.
+// `showGoal` (3.111): each row says its goal and how far it is, instead of only how many are owned.
+function ListSwitcher({ compact = false, showGoal = false }: { compact?: boolean; showGoal?: boolean }) {
   const { lists, activeListId, switchTo, deleteList, updateList, cloneList } = useLists()
   const { dataset } = useDataset()
   const tierSets = useTierSets(dataset)
-  const [isCreateOpen, setIsCreateOpen] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editName, setEditName] = useState('')
   const [editIcon, setEditIcon] = useState('')
@@ -133,11 +147,6 @@ function ListSwitcher({ compact = false, showCreate = true }: { compact?: boolea
 
   const dialogs = (
     <>
-      {isCreateOpen && (
-        <Dialog label="Create new list" onClose={() => setIsCreateOpen(false)} className="w-[36rem]">
-          <TierPicker onCreated={() => setIsCreateOpen(false)} />
-        </Dialog>
-      )}
       {deleting && (
         <ConfirmDialog
           title={`Delete "${deleting.name}"?`}
@@ -242,17 +251,6 @@ function ListSwitcher({ compact = false, showCreate = true }: { compact?: boolea
   if (compact) {
     return (
       <div className="flex flex-col items-center gap-1">
-        {showCreate && (
-          <button
-            type="button"
-            onClick={() => setIsCreateOpen(true)}
-            aria-label="Create new list"
-            title="Create new list"
-            className="btn btn-sm btn-icon h-8 w-8 text-base leading-none"
-          >
-            +
-          </button>
-        )}
         {lists.map((list) => (
           <button
             key={list.id}
@@ -275,20 +273,6 @@ function ListSwitcher({ compact = false, showCreate = true }: { compact?: boolea
 
   return (
     <div>
-      {showCreate && (
-        <div className="mb-2 flex justify-end">
-          <button
-            type="button"
-            onClick={() => setIsCreateOpen(true)}
-            aria-label="Create new list"
-            title="Create new list"
-            className="btn btn-sm btn-icon h-7 w-7 text-base leading-none"
-          >
-            +
-          </button>
-        </div>
-      )}
-
       {lists.length === 0 && <p className="mb-3 text-sm text-muted">You don't have any lists yet.</p>}
 
       <ul className="divide-y divide-border">
@@ -305,7 +289,7 @@ function ListSwitcher({ compact = false, showCreate = true }: { compact?: boolea
                 {list.icon && <span className="mr-1.5">{list.icon}</span>}
                 {list.name}
               </span>
-              <span className="block text-xs text-muted">{list.ownedIds.length} owned</span>
+              {showGoal ? <GoalProgress list={list} sets={tierSets} /> : <span className="block text-xs text-muted">{list.ownedIds.length} owned</span>}
             </span>
             <RowMenu
               name={list.name}

@@ -37,7 +37,13 @@ test('renders HomePage at /', () => {
 
 test('renders ListsPage at /lists', () => {
   renderAt('/lists')
-  expect(screen.getByRole('heading', { name: /lists/i })).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: 'Lists' })).toBeInTheDocument()
+})
+
+test('the old /tiers address leads to the goals on the Lists page (3.111)', () => {
+  renderAt('/tiers')
+  expect(screen.getByRole('heading', { name: 'Lists' })).toBeInTheDocument()
+  expect(screen.getByRole('table', { name: 'Compare goals' })).toBeInTheDocument()
 })
 
 test('renders SettingsPage at /settings', () => {

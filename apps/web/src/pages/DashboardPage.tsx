@@ -1,6 +1,5 @@
 import {
   evaluateTrophies,
-  resolveListTiers,
   statsByForm,
   statsByGame,
   statsByGeneration,
@@ -18,7 +17,7 @@ import { useDataset } from '../hooks/useDataset'
 import { useLists } from '../hooks/useLists'
 import { gameStyle } from '../lib/gameColors'
 import { typeColor } from '../lib/pokemonTypeColors'
-import { TIER_LABELS, TROPHY_TIER_ORDER, useTierSets } from '../lib/tiers'
+import { listProgress, TIER_LABELS, TROPHY_TIER_ORDER, useTierSets } from '../lib/tiers'
 import { useIsHydrated } from '../state/UserStateContext'
 
 const TOP_GAMES = 6
@@ -119,11 +118,7 @@ function DashboardPage() {
           <Card title="Your lists">
             <ul className="flex flex-col gap-3">
               {lists.map((list) => {
-                const tier = resolveListTiers(list).tier
-                const inTier = tierSets?.[tier]
-                const total = inTier?.size ?? 0
-                const owned = inTier ? list.ownedIds.filter((slug) => inTier.has(slug)).length : 0
-                const percent = total > 0 ? Math.round((owned / total) * 100) : 0
+                const { tier, owned, total, percent } = listProgress(list, tierSets)
                 return (
                   <li key={list.id} className="flex flex-wrap items-center gap-3">
                     <div className="min-w-40 flex-1">

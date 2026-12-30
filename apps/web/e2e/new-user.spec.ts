@@ -61,17 +61,20 @@ for (const scheme of ['light', 'dark'] as const) {
   })
 }
 
-test('the tiers guide explains the differences', async ({ page }) => {
+test('"What\'s the difference?" leads to the goals compared on the Lists page (3.111)', async ({ page }) => {
   await freshStart(page)
   await page.getByRole('link', { name: "What's the difference?" }).click()
-  await expect(page.getByRole('heading', { name: "What's the difference between tiers?" })).toBeVisible()
-  await expect(page.getByRole('group', { name: 'Which tier contains which' })).toBeVisible()
-  const outer = page.getByRole('button', { name: 'Living Form Full circle' })
-  const box = (await outer.boundingBox())!
-  // Inner circles cover the centre: tap the outer ring, where only Living Form Full is.
-  await outer.click({ position: { x: 8, y: box.height / 2 } })
-  await expect(page.getByRole('region', { name: 'Selected tier' })).toContainText('Absolutely everything.')
-  await page.screenshot({ path: 'e2e/results/tiers-page.png', fullPage: true })
+  await expect(page).toHaveURL(/\/lists#goals$/)
+  const table = page.getByRole('table', { name: 'Compare goals' })
+  await expect(table).toBeInViewport()
+  await expect(table.getByText('Final evolutions, one of each.')).toBeVisible()
+  await table.getByRole('cell', { name: '40', exact: true }).last().click() // anywhere on the row works
+  await expect(table.getByText('Every evolution and form, male and female.')).toBeVisible()
+  await expect(table.getByText('Final evolutions, one of each.')).toHaveCount(0)
+  // The address of the old page still works.
+  await page.goto('./tiers')
+  await expect(page).toHaveURL(/\/lists#goals$/)
+  await expect(table).toBeInViewport()
 })
 
 test('backup round trip: export, reset, import', async ({ page }) => {

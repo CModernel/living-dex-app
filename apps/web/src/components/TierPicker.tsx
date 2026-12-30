@@ -2,7 +2,7 @@ import { BOX_SIZE, type TierId } from '@living-dex/business-logic'
 import { useState } from 'react'
 import { useDataset } from '../hooks/useDataset'
 import { useLists } from '../hooks/useLists'
-import { TIER_BADGE, TIER_ICON, TIER_INFO, TIER_LABELS, TROPHY_TIER_ORDER, useTierSets } from '../lib/tiers'
+import { TIER_BADGE, TIER_ICON, TIER_LABELS, TIER_SUMMARY, TROPHY_TIER_ORDER, useTierSets } from '../lib/tiers'
 import GuideLink from './GuideLink'
 
 // 3.19b: choosing what to collect IS creating the list. Vertical tiles, smallest goal first; the box plan is
@@ -51,7 +51,7 @@ function TierPicker({ onCreated }: { onCreated?: () => void }) {
                 <span className="text-base font-semibold">{TIER_LABELS[id]}</span>
                 {badge && <span className={`rounded-md px-2 py-0.5 text-xs font-medium ${badge.className}`}>{badge.label}</span>}
               </span>
-              <span className="block text-sm text-muted">{TIER_INFO[id].summary}</span>
+              <span className="block text-sm text-muted">{TIER_SUMMARY[id]}</span>
             </span>
             <span className="shrink-0 text-right text-xs text-muted">
               <span className="block text-lg font-semibold text-foreground">{size ?? '…'}</span>

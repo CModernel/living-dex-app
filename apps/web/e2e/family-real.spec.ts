@@ -235,3 +235,27 @@ test('each option says what it does in a few words, inside the screen (3.110)', 
     expect(await box.isChecked()).toBe(before)
   }
 })
+
+test('Lists page: each goal opens examples that match its ✓, with real data and inside the screen (3.111)', async ({ page }, info) => {
+  if (info.project.use.hasTouch) await page.setViewportSize({ width: 320, height: 700 })
+  await open(page, { tier: 'living-lite', ownedIds: ['bulbasaur', 'venusaur-f'] })
+  await page.goto('./lists')
+  await expect(page.getByRole('listitem').filter({ hasText: 'Real' })).toContainText(/Living Lite1 \/ \d+/) // the ♀ isn't asked for
+  const table = page.getByRole('table', { name: 'Compare goals' })
+  for (const [tier, name] of [
+    ['living-lite', 'Living Lite'], ['final-form', 'Final Form'], ['final-form-full', 'Final Form Full'],
+    ['living-form', 'Living Form'], ['living-form-full', 'Living Form Full'],
+  ] as const) {
+    const goal = table.getByRole('button', { name, exact: true })
+    if (tier !== 'living-lite') await press(goal) // the active list's goal is open already
+    await expect(goal).toHaveAttribute('aria-expanded', 'true')
+    const asks = (slug: string) => TIERS[tier].predicate(dataset.pokemon[slug])
+    const ticks = await table.getByRole('row').filter({ has: page.getByRole('button', { name, exact: true }) }).getByRole('cell').allTextContents()
+    expect(ticks.slice(0, 3).map((t) => t.includes('Yes')), name).toEqual([asks('charmander'), asks('gastrodon-east'), asks('pyroar-female')])
+    expect(Number(ticks[3])).toBe(all.filter((e) => TIERS[tier].predicate(e)).length)
+    for (const [slug, label] of [['charmander', 'Charmander'], ['charizard', 'Charizard'], ['gastrodon-west', 'Gastrodon (West)'], ['gastrodon-east', 'Gastrodon (East)'], ['pyroar-male', 'Pyroar ♂'], ['pyroar-female', 'Pyroar ♀']]) {
+      await expect(table.getByRole('img', { name: asks(slug) ? label : `${label} (not needed)`, exact: true }), `${name} ${slug}`).toHaveCount(1)
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), name).toBeLessThanOrEqual(0)
+  }
+})

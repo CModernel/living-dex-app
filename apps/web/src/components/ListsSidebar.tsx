@@ -76,12 +76,12 @@ function ListsSidebar({ children }: { children?: ReactNode }) {
         </button>
       </div>
       <div className={`mt-2 ${mobileOpen ? 'block' : 'hidden'} ${collapsed ? 'md:hidden' : 'md:block'}`}>
-        <ListSwitcher showCreate={false} />
+        <ListSwitcher />
         {children}
       </div>
       {collapsed && (
         <div className="mt-2 hidden flex-col items-center gap-1 md:flex">
-          <ListSwitcher compact showCreate={false} />
+          <ListSwitcher compact />
           {createButton('h-8 w-8')}
         </div>
       )}
