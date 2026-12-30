@@ -2,6 +2,7 @@ import type { TierId } from './layout.js'
 
 export type ListFilter = {
   finalStageOnly: boolean;
+  // "Hide non-regional forms": keeps the usual Pokémon and the regional forms.
   regionalFormsOnly: boolean;
   hideGenderVariants: boolean;
   // Hides entries obtainable in none of the selected games (ListSettings.excludedGameIds).

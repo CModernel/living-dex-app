@@ -221,6 +221,74 @@ test('the Columns and Filters panels open inside the screen', async ({ page }) =
   }
 })
 
+// 3.106
+test('Columns and Filters close with a tap outside, which never marks a Pokémon', async ({ page }) => {
+  const panels = page.locator('details[open]')
+  const press = async (x: number, y: number) => (test.info().project.use.hasTouch ? page.touchscreen.tap(x, y) : page.mouse.click(x, y))
+  const height = await page.evaluate(() => window.innerHeight)
+  for (const [name, view] of [['Columns', 'table'], ['Filters', 'table'], ['Filters', 'grid']]) {
+    await page.getByRole('button', { name: `Switch to ${view} view` }).click()
+    await page.getByText(name, { exact: true }).click()
+    await expect(panels).toHaveCount(1)
+    // On a phone the panel covers the list until it is scrolled, which leaves the panel open.
+    await page.evaluate(() => window.scrollBy(0, 300))
+    await expect(panels).toHaveCount(1)
+    // The lowest Pokémon on screen that the panel does not cover.
+    const spot = await page.evaluate(
+      ([bottom, kind]) => {
+        for (const el of [...document.querySelectorAll(kind === 'grid' ? '[data-press-slug] button' : 'tr[data-press-slug] input')].reverse()) {
+          const r = el.getBoundingClientRect()
+          const [x, y] = [r.left + r.width / 2, r.top + r.height / 2]
+          if (r.width && y > 0 && y < Number(bottom) && document.elementFromPoint(x, y)?.closest('button, input') === el) return { x, y }
+        }
+        return null
+      },
+      [height, view] as const,
+    )
+    expect(spot, `${name} in the ${view}`).not.toBeNull()
+    await press(spot!.x, spot!.y)
+    await expect(panels).toHaveCount(0)
+    await expect(page.getByText(/^0 \/ 40 owned/)).toBeVisible()
+    await press(spot!.x, spot!.y) // the panel is gone: now it does mark it
+    await expect(page.getByText(/^1 \/ 40 owned/)).toBeVisible()
+    await press(spot!.x, spot!.y)
+    await expect(page.getByText(/^0 \/ 40 owned/)).toBeVisible()
+  }
+  await page.getByText('Filters', { exact: true }).click()
+  await page.getByRole('checkbox', { name: 'Hide non-regional forms' }).check()
+  await expect(panels).toHaveCount(1)
+  await page.keyboard.press('Escape')
+  await expect(panels).toHaveCount(0)
+})
+
+test('Filters opens right under its button and every game in it can be reached', async ({ page }) => {
+  await page.evaluate(() => window.scrollTo(0, 100))
+  const button = page.getByText('Filters', { exact: true })
+  await button.click()
+  const panel = page.locator('details[open] > div')
+  const gap = async () => (await panel.boundingBox())!.y - (await button.boundingBox())!.y - (await button.boundingBox())!.height
+  expect(await gap()).toBeGreaterThanOrEqual(0)
+  expect(await gap()).toBeLessThan(12)
+  // By hand: the list of games to its end, then the page.
+  await panel.evaluate((el) => [el, ...el.querySelectorAll('*')].forEach((e) => (e.scrollTop = e.scrollHeight)))
+  const last = panel.getByRole('checkbox').last()
+  const bottom = async () => (await last.boundingBox())!.y + (await last.boundingBox())!.height
+  await page.evaluate(() => window.scrollBy(0, 300))
+  expect(await bottom()).toBeLessThanOrEqual(await page.evaluate(() => window.innerHeight))
+})
+
+test('a search with no results says so, inside the screen', async ({ page }) => {
+  const width = await page.evaluate(() => window.innerWidth)
+  await page.getByRole('searchbox').fill('a name that is long and that no Pokémon has at all')
+  const note = page.getByRole('status').filter({ hasText: 'No Pokémon found for' })
+  await expect(note).toBeInViewport({ ratio: 1 })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+  await page.screenshot({ path: `e2e/results/search-empty-${test.info().project.name}.png` })
+  await page.getByRole('button', { name: 'Clear search' }).click()
+  await expect(note).toHaveCount(0)
+  await expect(page.getByText('Mon 1', { exact: true })).toBeVisible()
+})
+
 test('Dashboard, Lists and Settings have no horizontal scroll', async ({ page }) => {
   for (const path of ['dashboard', 'lists', 'settings']) {
     await page.goto(`./${path}`)

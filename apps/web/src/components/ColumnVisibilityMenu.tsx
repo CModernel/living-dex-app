@@ -1,3 +1,5 @@
+import ToolbarMenu from './ToolbarMenu'
+
 type HideableColumn = {
   id: string
   label: string
@@ -5,7 +7,6 @@ type HideableColumn = {
   toggle: () => void
 }
 
-// 3.53: `open` / `onOpenChange` are optional so the parent can keep Columns and Filters mutually exclusive.
 function ColumnVisibilityMenu({
   columns,
   onReset,
@@ -18,27 +19,22 @@ function ColumnVisibilityMenu({
   onOpenChange?: (open: boolean) => void
 }) {
   return (
-    <details className="relative" open={open} onToggle={onOpenChange && ((e) => onOpenChange(e.currentTarget.open))}>
-      <summary className="btn list-none [&::-webkit-details-marker]:hidden">
-        Columns
-      </summary>
-      <div className="menu-panel">
-        {columns.map((column) => (
-          <label
-            key={column.id}
-            className="flex cursor-pointer items-center gap-2 rounded px-1.5 py-1 text-sm whitespace-nowrap hover:bg-border/30"
-          >
-            <input type="checkbox" checked={column.isVisible} onChange={column.toggle} className="cursor-pointer" />
-            {column.label}
-          </label>
-        ))}
-        {onReset && (
-          <button type="button" onClick={onReset} className="btn btn-sm btn-ghost mt-1 justify-start">
-            Reset columns
-          </button>
-        )}
-      </div>
-    </details>
+    <ToolbarMenu label="Columns" open={open} onOpenChange={onOpenChange}>
+      {columns.map((column) => (
+        <label
+          key={column.id}
+          className="flex cursor-pointer items-center gap-2 rounded px-1.5 py-1 text-sm whitespace-nowrap hover:bg-border/30"
+        >
+          <input type="checkbox" checked={column.isVisible} onChange={column.toggle} className="cursor-pointer" />
+          {column.label}
+        </label>
+      ))}
+      {onReset && (
+        <button type="button" onClick={onReset} className="btn btn-sm btn-ghost mt-1 justify-start">
+          Reset columns
+        </button>
+      )}
+    </ToolbarMenu>
   )
 }
 

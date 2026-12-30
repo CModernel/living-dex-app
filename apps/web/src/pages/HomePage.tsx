@@ -587,6 +587,16 @@ function HomePage() {
     if (!dataset || !search.trim()) return null
     return new Set(Object.values(dataset.pokemon).filter((e) => matchesSearch(e, search)).map((e) => e.slug))
   }, [dataset, search])
+  // 3.106: a search that shows nothing says why. Nothing to say about the grid while its plan is undecided (no boxes yet).
+  const searchMissing = useMemo(() => {
+    if (!searchMatches || (viewMode === 'grid' && !decided)) return null
+    if (searchMatches.size === 0) return 'none'
+    const shown =
+      viewMode === 'grid'
+        ? boxes.some((box) => box.some((slug) => searchMatches.has(slug) && (visibleInTier.has(slug) || !tierSets?.[tierId].has(slug))))
+        : tableRows.length > 0
+    return shown ? null : 'hidden'
+  }, [searchMatches, viewMode, decided, boxes, visibleInTier, tierSets, tierId, tableRows])
   const entriesBySlug = useMemo(() => new Map(entries.map((entry) => [entry.slug, entry])), [entries])
 
   // 3.7b "obtained from" picker: which entry it's open for, and the element it's anchored to. No anchor = the Pokémon's
@@ -898,7 +908,7 @@ function HomePage() {
         {!result.loading && !result.error && hydrated && !activeList && <TierPicker />}
         {!result.loading && !result.error && activeList && (
           <>
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="relative mb-4 flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-3">
                 <h1 className="text-2xl font-semibold tracking-tight">Living Dex</h1>
                 <ViewToggle value={viewMode} onChange={setViewMode} />
@@ -923,7 +933,7 @@ function HomePage() {
                   onOpenChange={(o) => toggleMenu('filters', o)}
                   toggles={[
                     { id: 'finalStageOnly', label: 'Final stage only', checked: activeFilter.filter.finalStageOnly, toggle: activeFilter.toggleFinalStageOnly },
-                    { id: 'regionalFormsOnly', label: 'Regional forms only', checked: activeFilter.filter.regionalFormsOnly, toggle: activeFilter.toggleRegionalFormsOnly },
+                    { id: 'regionalFormsOnly', label: 'Hide non-regional forms', hint: 'Keeps the usual Pokémon and the regional forms (Alola, Galar, Hisui, Paldea), and hides the other forms', checked: activeFilter.filter.regionalFormsOnly, toggle: activeFilter.toggleRegionalFormsOnly },
                     { id: 'hideGenderVariants', label: 'Hide gender variants', checked: activeFilter.filter.hideGenderVariants, toggle: activeFilter.toggleHideGenderVariants },
                     { id: 'hideInaccessible', label: 'Hide inaccessible', checked: activeFilter.filter.hideInaccessible, toggle: activeFilter.toggleHideInaccessible },
                   ]}
@@ -1009,6 +1019,16 @@ function HomePage() {
             <div ref={stackRef} className="sticky top-[var(--safe-top)] z-30 -mx-1 mb-3 flex flex-col gap-2 bg-background px-1 pt-2 pb-1">
               <SearchBar value={search} onChange={setSearch} />
               <OwnedProgress progress={progress} />
+              {searchMissing && (
+                <p role="status" className="flex flex-wrap items-center justify-between gap-2 px-1 text-sm">
+                  <span className="min-w-0 break-words">
+                    {searchMissing === 'none' ? 'No Pokémon found for' : 'Outside this tier or hidden by your filters:'} “{search.trim()}”
+                  </span>
+                  <button type="button" onClick={() => setSearch('')} className="btn btn-sm">
+                    Clear search
+                  </button>
+                </p>
+              )}
             </div>
             {ownedOutside > 0 && (
               <p className="-mt-2 mb-3 text-xs text-muted">

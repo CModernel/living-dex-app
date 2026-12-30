@@ -80,7 +80,7 @@ body::before {
   .btn-ghost {
     @apply border-transparent bg-transparent text-muted shadow-none hover:border-transparent hover:text-foreground;
   }
-  /* Columns / Filters popover. Under the button on wider screens; on a phone (3.22) it spans the screen width with a
+  /* Popover of a button (Columns, Filters, account). Under the button on wider screens; on a phone (3.22) it spans the screen width with a
      16px margin (fixed, at its natural vertical spot) so a button near the middle never pushes it off the left edge. */
   .menu-panel {
     @apply absolute right-0 z-40 mt-1 flex flex-col gap-1 rounded-lg border border-border bg-surface p-2 shadow-lg;

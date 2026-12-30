@@ -1512,6 +1512,57 @@ test('in the grid, search dims the tiles that do not match and keeps the box lay
   expect(within(box).getByRole('button', { name: 'Mark Charizard as owned' }).parentElement).not.toHaveClass('opacity-25')
 })
 
+const searchFor = (value: string) => fireEvent.change(screen.getByRole('searchbox', { name: 'Search Pokémon' }), { target: { value } })
+
+test('a search that finds nothing says so, and can be cleared from there (3.106)', async () => {
+  renderWithData()
+  await waitFor(() => expect(screen.getByText('Charizard')).toBeInTheDocument())
+  searchFor('char')
+  expect(screen.queryByRole('button', { name: 'Clear search' })).not.toBeInTheDocument()
+  searchFor(' zzz ')
+  expect(screen.getByText('No Pokémon found for “zzz”')).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Clear search' }))
+  expect(screen.getByRole('searchbox')).toHaveValue('')
+  expect(screen.queryByText(/^No Pokémon found/)).not.toBeInTheDocument()
+  expect(screen.getByText('Charizard')).toBeInTheDocument()
+})
+
+test('a search for a Pokémon this list does not show says it is outside or hidden (3.106)', async () => {
+  seedTieredList({ tier: 'final-form', layoutTier: 'living-form' })
+  renderWithData()
+  await waitFor(() => expect(screen.getByText('Charizard')).toBeInTheDocument())
+  searchFor('bulbasaur')
+  expect(screen.getByText('Outside this tier or hidden by your filters: “bulbasaur”')).toBeInTheDocument()
+  // The grid has a slot for it (its plan is bigger), so there it is shown.
+  fireEvent.click(screen.getByRole('button', { name: 'Switch to grid view' }))
+  await screen.findByRole('region', { name: 'Box 1' })
+  expect(screen.queryByRole('button', { name: 'Clear search' })).not.toBeInTheDocument()
+  searchFor('zzz')
+  expect(screen.getByText('No Pokémon found for “zzz”')).toBeInTheDocument()
+})
+
+test('in the grid, a match hidden by the filters is reported too (3.106)', async () => {
+  seedTieredList({ tier: 'living-form', layoutTier: 'living-form' })
+  const state = stored()
+  Object.values(state.lists).forEach((l) => (l.settings = { viewMode: 'grid', grid: { filter: { finalStageOnly: true } } }))
+  window.localStorage.setItem('living-dex:user-state', JSON.stringify(state))
+  renderWithData()
+  await screen.findByRole('region', { name: 'Box 1' })
+  searchFor('charizard')
+  expect(screen.queryByRole('button', { name: 'Clear search' })).not.toBeInTheDocument()
+  searchFor('bulbasaur')
+  expect(screen.getByText('Outside this tier or hidden by your filters: “bulbasaur”')).toBeInTheDocument()
+})
+
+test('the regional forms filter is named after what it does (3.106)', async () => {
+  renderWithData()
+  await waitFor(() => expect(screen.getByText('Charizard')).toBeInTheDocument())
+  fireEvent.click(screen.getByText('Filters'))
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Hide non-regional forms' }))
+  await waitFor(() => expect(storedLists()[0].filter.regionalFormsOnly).toBe(true))
+  expect(screen.getByText('Charizard')).toBeInTheDocument()
+})
+
 test('trophies count every list together, whichever list is active (3.30)', async () => {
   seedState([
     testList('1', 'One', { tier: 'living-form-full', layoutTier: 'living-form-full', ownedIds: ['bulbasaur'] }),
