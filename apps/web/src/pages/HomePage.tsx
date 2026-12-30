@@ -64,6 +64,7 @@ import type { GameOption } from '../components/GameTable'
 import ListsSidebar from '../components/ListsSidebar'
 import GuideLink from '../components/GuideLink'
 import ViewToggle from '../components/ViewToggle'
+import OptionCheckbox from '../components/OptionCheckbox'
 import PlanBanner from '../components/PlanBanner'
 import PlanSelect from '../components/PlanSelect'
 import SearchBar from '../components/SearchBar'
@@ -974,23 +975,20 @@ function HomePage() {
                 </>
               )}
               {viewMode === 'table' && decided && layoutTier !== tierId && (
-                <label className="flex cursor-pointer items-center gap-1.5 text-xs text-muted">
-                  <input type="checkbox" checked={showFutureSlots} onChange={toggleFutureSlots} />
-                  Show future slots
-                </label>
+                <OptionCheckbox
+                  label="Show future slots"
+                  hint="Also lists the Pokémon your plan adds."
+                  checked={showFutureSlots}
+                  onChange={toggleFutureSlots}
+                />
               )}
               {canCountFamily && (
-                <label
-                  title="Counts a Pokémon you can get by evolving or breeding one you own (with a Ditto), and shows the family"
-                  className="flex cursor-pointer items-center gap-1.5 text-xs text-muted"
-                >
-                  <input
-                    type="checkbox"
-                    checked={listSettings.countFamily}
-                    onChange={() => updateSettings((current) => ({ countFamily: !current.countFamily }))}
-                  />
-                  Count evolution family
-                </label>
+                <OptionCheckbox
+                  label="Count evolution family"
+                  hint="Counts what you can evolve or breed from yours."
+                  checked={listSettings.countFamily}
+                  onChange={() => updateSettings((current) => ({ countFamily: !current.countFamily }))}
+                />
               )}
             </div>
             {tierComplete && (

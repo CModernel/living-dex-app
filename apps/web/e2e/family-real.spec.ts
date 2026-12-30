@@ -208,3 +208,30 @@ test('on the narrowest phone nothing sticks out', async ({ page }) => {
   }
   await page.screenshot({ path: `e2e/results/family-real-320-${test.info().project.name}.png` })
 })
+
+test('each option says what it does in a few words, inside the screen (3.110)', async ({ page }, info) => {
+  const touch = !!info.project.use.hasTouch
+  if (touch) await page.setViewportSize({ width: 320, height: 700 })
+  await open(page, { layoutTier: 'living-form' })
+  for (const [name, text] of [
+    ['Show future slots', 'Also lists the Pokémon your plan adds.'],
+    ['Count evolution family', 'Counts what you can evolve or breed from yours.'],
+  ]) {
+    const hint = page.getByRole('tooltip').filter({ hasText: text })
+    const about = page.getByRole('button', { name: `About "${name}"` })
+    const box = page.getByRole('checkbox', { name })
+    const before = await box.isChecked()
+    await expect(hint).toHaveCount(0)
+    if (touch) await about.tap()
+    else await box.hover()
+    await expect(hint).toBeVisible()
+    if (!touch) await about.click() // the mouse is already over it: a click must not hide it
+    await expect(hint).toBeInViewport({ ratio: 1 })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
+    await page.screenshot({ path: `e2e/results/hint-${name.split(' ')[0]}-${info.project.name}.png` })
+    if (touch) await page.touchscreen.tap(160, 20)
+    else await page.mouse.move(5, 5)
+    await expect(hint).toHaveCount(0)
+    expect(await box.isChecked()).toBe(before)
+  }
+})

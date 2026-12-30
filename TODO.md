@@ -1012,6 +1012,8 @@ even if the `3.X` task order below does.
       took over, closing a dialog opened by then. That reload was also what saved the app for offline use, so now the page
       asks again for the files it had already loaded instead (`lib/pwa.ts`). A new version still reloads. Tests: pwa lib,
       e2e `pwa` (slow data, dialog stays open, offline after one visit).
+- [x] **3.110 Short hints on the two list options** ✅ **Done 2026-12-30.** "Show future slots" and "Count evolution family"
+      have a "?" with one short line (hover, tap or keyboard): `OptionCheckbox`. Tests: OptionCheckbox, e2e `family-real`.
 - [ ] **3.77 Hosted deploy pipeline** (2026-11-15). Second workflow/host integration for the hosted edition (Cloudflare Pages or Netlify), `VITE_BASE` for the root path, SPA fallback, env + redirect URLs documented. Needs the user's host account; re-check the host's current terms. Sonnet high.
       Tests: `edition.test.ts` for `VITE_BASE`, bundle grep (community build has no Supabase URL / donate URL, hosted has
       both), e2e smoke on the hosted preview build (served from `/`, deep link to /settings works). Manual: open the
